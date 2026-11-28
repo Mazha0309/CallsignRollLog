@@ -46,7 +46,38 @@ void main() {
       options: [fuzzy, middle, prefix, exact],
       usageCount: (option) => option == fuzzy ? 1000 : 0,
     );
-    expect(ranked, [exact, prefix, middle, fuzzy]);
+    expect(ranked, [fuzzy, exact, prefix, middle]);
+  });
+
+  test('typing the full entry keeps it first regardless of usage', () {
+    final exactRaw = address('彭埠大桥');
+    final frequentPrefix = address('彭埠大桥东');
+    final ranked = rankDictionaryMatches(
+      query: '彭埠大桥',
+      options: [frequentPrefix, exactRaw],
+      usageCount: (option) => option == frequentPrefix ? 1000 : 0,
+    );
+    expect(ranked, [exactRaw, frequentPrefix]);
+  });
+
+  test('mixed input reaches the ranking path', () {
+    final bridge = address('彭埠大桥');
+    final avenue = address('彭埠大道');
+    expect(
+      rankDictionaryMatches(query: '彭埠daq', options: [avenue, bridge]),
+      [bridge],
+    );
+  });
+
+  test('a Latin raw exact survives an equal abbreviation match', () {
+    final exact = item('GP');
+    final frequent = item('GP-3000');
+    final ranked = rankDictionaryMatches(
+      query: 'GP',
+      options: [frequent, exact],
+      usageCount: (option) => option == frequent ? 1000 : 0,
+    );
+    expect(ranked, [exact, frequent]);
   });
 
   test('frequently selected middle matches still win within the same strength',

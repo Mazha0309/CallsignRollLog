@@ -35,10 +35,13 @@ List<DictionaryItem> rankDictionaryMatches({
     );
   }
   scored.sort((a, b) {
+    if (a.match.rawExact != b.match.rawExact) {
+      return a.match.rawExact ? -1 : 1;
+    }
+    if (b.usage != a.usage) return b.usage.compareTo(a.usage);
     if (b.match.kind != a.match.kind) {
       return b.match.kind.index.compareTo(a.match.kind.index);
     }
-    if (b.usage != a.usage) return b.usage.compareTo(a.usage);
     if (b.match.score != a.match.score) {
       return b.match.score.compareTo(a.match.score);
     }

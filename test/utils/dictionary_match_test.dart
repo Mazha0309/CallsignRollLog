@@ -93,4 +93,30 @@ void main() {
     expect(entry.matches('xx'), isFalse);
     expect(entry.copyWith(abbreviation: 'xabx').matches('xx'), isTrue);
   });
+
+  test('mixed Chinese and pinyin segments match in any combination', () {
+    final bridge = _entry('彭埠大桥');
+    for (final query in [
+      '彭埠daq',
+      'pengbu大q',
+      '彭埠dq',
+      'pengbu大桥',
+      '彭bu大q',
+      'peng埠daq',
+      '彭埠 da q',
+      'PENG埠DAQ',
+    ]) {
+      expect(bridge.matches(query), isTrue, reason: query);
+    }
+    for (final query in ['彭埠xx', 'pengbu大x', '彭埠dax', 'pengbu桥q']) {
+      expect(bridge.matches(query), isFalse, reason: query);
+    }
+  });
+
+  test('mixed matching does not disturb pure pinyin or initials', () {
+    final bridge = _entry('彭埠大桥');
+    for (final query in ['pbdq', 'pengbudaqiao', 'daqiao', 'bdq', '大桥']) {
+      expect(bridge.matches(query), isTrue, reason: query);
+    }
+  });
 }
