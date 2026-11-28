@@ -85,6 +85,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only the owner can delete or close a session or grant access to others. Closed sessions are view-only.';
 
   @override
+  String get shareDictionary => 'Share dictionary';
+
+  @override
+  String get shareDictionaryHint =>
+      'The other person can use your dictionary suggestions only in these shared sessions, and can reuse device, antenna, QTH, power and height from those sessions. They cannot edit your dictionary, and nothing is copied into their dictionary or database.';
+
+  @override
+  String get shareDictionaryBadge => 'Dictionary';
+
+  @override
+  String sharedDictionarySource(String username) {
+    return 'From $username';
+  }
+
+  @override
   String get shareRecipientHint =>
       'Choose a friend or enter a username on this server';
 
@@ -3477,6 +3492,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Audio is sent directly to the service you configure, not through the Callsign Roll Log collaboration server. Results are suggestions and never overwrite a scribe\'s active edits automatically.';
 
   @override
+  String get aiExperimentalTitle => 'Experimental';
+
+  @override
+  String get aiExperimentalNotice =>
+      'Not finished yet. You can try it, but the interface and behavior will still change.';
+
+  @override
   String get aiRecognitionEnabled => 'Enable AI-assisted recognition';
 
   @override
@@ -3496,6 +3518,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add and select a speech recognition profile first.';
 
   @override
+  String get aiRecognitionNeedsAnyProfile =>
+      'Add and select a speech or multimodal profile first.';
+
+  @override
+  String get aiRecognitionModeSpeech => 'Speech recognition';
+
+  @override
+  String get aiRecognitionModeAudio => 'Multimodal';
+
+  @override
+  String get aiRecognitionEnabledAudioHint =>
+      'When enabled, the net workbench recognizes a recording in one call.';
+
+  @override
+  String get aiRecognitionNeedsAudioProfile =>
+      'Add and select a multimodal profile first.';
+
+  @override
+  String get aiUnknownFailure => 'Something went wrong. Try again.';
+
+  @override
   String get aiAsrStageTitle => 'Speech recognition (ASR)';
 
   @override
@@ -3508,6 +3551,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiExtractionStageDescription =>
       'Turns a transcript into suggested callsign, RST, QTH, and other fields. Without it, the raw transcript remains available.';
+
+  @override
+  String get aiStageAudioFieldExtractionTitle => 'Multimodal recognition';
+
+  @override
+  String get aiStageAudioFieldExtractionHint =>
+      'Turns a recording into fields in one call; no separate speech model needed';
+
+  @override
+  String get aiPresetBailianAudio => 'Alibaba Cloud Bailian';
+
+  @override
+  String get aiPresetBailianAudioHint =>
+      'Recommended. Pay as you go; audio is very cheap';
+
+  @override
+  String get aiPresetSiliconFlowAudio => 'SiliconFlow';
+
+  @override
+  String get aiPresetSiliconFlowAudioHint =>
+      'Convenient for comparing open audio models';
+
+  @override
+  String get aiPresetCustom => 'Custom';
+
+  @override
+  String get aiPresetCustomHint => 'Enter the endpoint and model yourself';
+
+  @override
+  String get aiPreset => 'Provider';
+
+  @override
+  String get aiPresetApplied =>
+      'Filled in from the preset; you only need the API key';
 
   @override
   String get aiSupportedProtocols => 'Supported endpoint formats';
@@ -3908,11 +3985,73 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get logTableHorizontalScrollHint =>
       'Shift + wheel to scroll horizontally';
+
+  @override
+  String get serverScanButton => 'Scan QR';
+
+  @override
+  String get serverScanImageButton => 'Scan a QR image';
+
+  @override
+  String get serverScanTitle => 'Scan server QR code';
+
+  @override
+  String get serverScanHint =>
+      'A valid address asks for confirmation before connecting. This does not sign in, and it does not upload the camera or the picture.';
+
+  @override
+  String get serverScanCameraUnavailable =>
+      'Camera unavailable. Check camera permission and use HTTPS on the web, or go back and paste a connection address.';
+
+  @override
+  String get serverScanInvalid =>
+      'This is not a valid server address. Scan the QR code on the server connection page.';
+
+  @override
+  String get serverScanImageInvalid =>
+      'This picture does not contain a valid server address.';
+
+  @override
+  String get serverScanPickImage => 'Scan an image';
+
+  @override
+  String get serverScanTorch => 'Torch';
+
+  @override
+  String get serverScanSwitchCamera => 'Switch camera';
+
+  @override
+  String get serverScanConfirmTitle => 'Connect to this server?';
+
+  @override
+  String serverScanConfirmCheck(String address) {
+    return 'This will check $address. It will not sign in, and it will not upload the camera or the picture.';
+  }
+
+  @override
+  String serverScanConfirmSwitch(String address) {
+    return 'Connect to $address. The current account will be signed out. Its credentials will not be sent to the new server; local records are kept.';
+  }
 }
 
 /// The translations for English, as used in the United States (`en_US`).
 class AppLocalizationsEnUs extends AppLocalizationsEn {
   AppLocalizationsEnUs() : super('en_US');
+
+  @override
+  String get shareDictionary => 'Share dictionary';
+
+  @override
+  String get shareDictionaryHint =>
+      'The other person can use your dictionary suggestions only in these shared sessions, and can reuse device, antenna, QTH, power and height from those sessions. They cannot edit your dictionary, and nothing is copied into their dictionary or database.';
+
+  @override
+  String get shareDictionaryBadge => 'Dictionary';
+
+  @override
+  String sharedDictionarySource(String username) {
+    return 'From $username';
+  }
 
   @override
   String get collaborationTechnicalDetails => 'Connection & diagnostics';
@@ -5380,6 +5519,13 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
       'Audio is sent directly to the service you configure, not through the Callsign Roll Log collaboration server. Results are suggestions and never overwrite a scribe\'s active edits automatically.';
 
   @override
+  String get aiExperimentalTitle => 'Experimental';
+
+  @override
+  String get aiExperimentalNotice =>
+      'Not finished yet. You can try it, but the interface and behavior will still change.';
+
+  @override
   String get aiRecognitionEnabled => 'Enable AI-assisted recognition';
 
   @override
@@ -5399,6 +5545,27 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
       'Add and select a speech recognition profile first.';
 
   @override
+  String get aiRecognitionNeedsAnyProfile =>
+      'Add and select a speech or multimodal profile first.';
+
+  @override
+  String get aiRecognitionModeSpeech => 'Speech recognition';
+
+  @override
+  String get aiRecognitionModeAudio => 'Multimodal';
+
+  @override
+  String get aiRecognitionEnabledAudioHint =>
+      'When enabled, the net workbench recognizes a recording in one call.';
+
+  @override
+  String get aiRecognitionNeedsAudioProfile =>
+      'Add and select a multimodal profile first.';
+
+  @override
+  String get aiUnknownFailure => 'Something went wrong. Try again.';
+
+  @override
   String get aiAsrStageTitle => 'Speech recognition (ASR)';
 
   @override
@@ -5411,6 +5578,40 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
   @override
   String get aiExtractionStageDescription =>
       'Turns a transcript into suggested callsign, RST, QTH, and other fields. Without it, the raw transcript remains available.';
+
+  @override
+  String get aiStageAudioFieldExtractionTitle => 'Multimodal recognition';
+
+  @override
+  String get aiStageAudioFieldExtractionHint =>
+      'Turns a recording into fields in one call; no separate speech model needed';
+
+  @override
+  String get aiPresetBailianAudio => 'Alibaba Cloud Bailian';
+
+  @override
+  String get aiPresetBailianAudioHint =>
+      'Recommended. Pay as you go; audio is very cheap';
+
+  @override
+  String get aiPresetSiliconFlowAudio => 'SiliconFlow';
+
+  @override
+  String get aiPresetSiliconFlowAudioHint =>
+      'Convenient for comparing open audio models';
+
+  @override
+  String get aiPresetCustom => 'Custom';
+
+  @override
+  String get aiPresetCustomHint => 'Enter the endpoint and model yourself';
+
+  @override
+  String get aiPreset => 'Provider';
+
+  @override
+  String get aiPresetApplied =>
+      'Filled in from the preset; you only need the API key';
 
   @override
   String get aiSupportedProtocols => 'Supported endpoint formats';
@@ -5804,4 +6005,51 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
 
   @override
   String get aiDictionaryApplySelected => 'Apply selected suggestions';
+
+  @override
+  String get serverScanButton => 'Scan QR';
+
+  @override
+  String get serverScanImageButton => 'Scan a QR image';
+
+  @override
+  String get serverScanTitle => 'Scan server QR code';
+
+  @override
+  String get serverScanHint =>
+      'A valid address asks for confirmation before connecting. This does not sign in, and it does not upload the camera or the picture.';
+
+  @override
+  String get serverScanCameraUnavailable =>
+      'Camera unavailable. Check camera permission and use HTTPS on the web, or go back and paste a connection address.';
+
+  @override
+  String get serverScanInvalid =>
+      'This is not a valid server address. Scan the QR code on the server connection page.';
+
+  @override
+  String get serverScanImageInvalid =>
+      'This picture does not contain a valid server address.';
+
+  @override
+  String get serverScanPickImage => 'Scan an image';
+
+  @override
+  String get serverScanTorch => 'Torch';
+
+  @override
+  String get serverScanSwitchCamera => 'Switch camera';
+
+  @override
+  String get serverScanConfirmTitle => 'Connect to this server?';
+
+  @override
+  String serverScanConfirmCheck(String address) {
+    return 'This will check $address. It will not sign in, and it will not upload the camera or the picture.';
+  }
+
+  @override
+  String serverScanConfirmSwitch(String address) {
+    return 'Connect to $address. The current account will be signed out. Its credentials will not be sent to the new server; local records are kept.';
+  }
 }

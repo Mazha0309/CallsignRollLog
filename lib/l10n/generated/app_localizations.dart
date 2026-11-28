@@ -232,6 +232,30 @@ abstract class AppLocalizations {
   /// **'删除整个会话、结束会话和转授权仍由所有者控制；已结束的会话只能查看。'**
   String get sharePermissionHint;
 
+  /// No description provided for @shareDictionary.
+  ///
+  /// In zh, this message translates to:
+  /// **'共享词库'**
+  String get shareDictionary;
+
+  /// No description provided for @shareDictionaryHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'对方只能在这些共享会话里用你的词库联想，以及一键复用设备、天线、QTH、功率和高度。不能改你的词库，也不会写入对方的词库或数据库。'**
+  String get shareDictionaryHint;
+
+  /// No description provided for @shareDictionaryBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'词库'**
+  String get shareDictionaryBadge;
+
+  /// No description provided for @sharedDictionarySource.
+  ///
+  /// In zh, this message translates to:
+  /// **'来自 {username}'**
+  String sharedDictionarySource(String username);
+
   /// No description provided for @shareRecipientHint.
   ///
   /// In zh, this message translates to:
@@ -5969,6 +5993,18 @@ abstract class AppLocalizations {
   /// **'音频将直接发送到你配置的服务，不经过 Callsign Roll Log 协作服务器。识别结果只作为候选，不会自动覆盖书记员正在编辑的内容。'**
   String get aiSettingsOptionalMessage;
 
+  /// No description provided for @aiExperimentalTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'实验性功能'**
+  String get aiExperimentalTitle;
+
+  /// No description provided for @aiExperimentalNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没做完。现在可以试用，界面和行为以后还会改。'**
+  String get aiExperimentalNotice;
+
   /// No description provided for @aiRecognitionEnabled.
   ///
   /// In zh, this message translates to:
@@ -5999,6 +6035,42 @@ abstract class AppLocalizations {
   /// **'请先添加并选择语音识别配置。'**
   String get aiRecognitionNeedsAsr;
 
+  /// No description provided for @aiRecognitionNeedsAnyProfile.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先添加并选择语音识别或多模态配置。'**
+  String get aiRecognitionNeedsAnyProfile;
+
+  /// No description provided for @aiRecognitionModeSpeech.
+  ///
+  /// In zh, this message translates to:
+  /// **'语音识别'**
+  String get aiRecognitionModeSpeech;
+
+  /// No description provided for @aiRecognitionModeAudio.
+  ///
+  /// In zh, this message translates to:
+  /// **'多模态'**
+  String get aiRecognitionModeAudio;
+
+  /// No description provided for @aiRecognitionEnabledAudioHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用后可从点名工作台一次调用识别录音。'**
+  String get aiRecognitionEnabledAudioHint;
+
+  /// No description provided for @aiRecognitionNeedsAudioProfile.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先添加并选择多模态配置。'**
+  String get aiRecognitionNeedsAudioProfile;
+
+  /// No description provided for @aiUnknownFailure.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作失败，请稍后重试'**
+  String get aiUnknownFailure;
+
   /// No description provided for @aiAsrStageTitle.
   ///
   /// In zh, this message translates to:
@@ -6022,6 +6094,66 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'把转写文本整理为呼号、RST、QTH 等候选字段；不配置时保留原始转写。'**
   String get aiExtractionStageDescription;
+
+  /// No description provided for @aiStageAudioFieldExtractionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'多模态识别'**
+  String get aiStageAudioFieldExtractionTitle;
+
+  /// No description provided for @aiStageAudioFieldExtractionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'一次调用直接从录音得到字段，不需要单独配置语音识别'**
+  String get aiStageAudioFieldExtractionHint;
+
+  /// No description provided for @aiPresetBailianAudio.
+  ///
+  /// In zh, this message translates to:
+  /// **'阿里云百炼'**
+  String get aiPresetBailianAudio;
+
+  /// No description provided for @aiPresetBailianAudioHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐。按量计费，音频极便宜'**
+  String get aiPresetBailianAudioHint;
+
+  /// No description provided for @aiPresetSiliconFlowAudio.
+  ///
+  /// In zh, this message translates to:
+  /// **'硅基流动'**
+  String get aiPresetSiliconFlowAudio;
+
+  /// No description provided for @aiPresetSiliconFlowAudioHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'便于横向对比开源音频模型'**
+  String get aiPresetSiliconFlowAudioHint;
+
+  /// No description provided for @aiPresetCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义'**
+  String get aiPresetCustom;
+
+  /// No description provided for @aiPresetCustomHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'手工填写端点与模型'**
+  String get aiPresetCustomHint;
+
+  /// No description provided for @aiPreset.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务商'**
+  String get aiPreset;
+
+  /// No description provided for @aiPresetApplied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已按预设填好，只需填 API 密钥'**
+  String get aiPresetApplied;
 
   /// No description provided for @aiSupportedProtocols.
   ///
@@ -6712,6 +6844,84 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'Shift + 滚轮横向滚动'**
   String get logTableHorizontalScrollHint;
+
+  /// No description provided for @serverScanButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫一扫'**
+  String get serverScanButton;
+
+  /// No description provided for @serverScanImageButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'识别二维码图片'**
+  String get serverScanImageButton;
+
+  /// No description provided for @serverScanTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫描服务器二维码'**
+  String get serverScanTitle;
+
+  /// No description provided for @serverScanHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'识别到有效地址后会请你确认。确认后才连接，不会登录，也不会上传相机画面或图片。'**
+  String get serverScanHint;
+
+  /// No description provided for @serverScanCameraUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法使用相机。请检查相机权限；网页版需使用 HTTPS。你也可以返回粘贴连接地址。'**
+  String get serverScanCameraUnavailable;
+
+  /// No description provided for @serverScanInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'这不是有效的服务器连接地址。请扫描服务器“连接这台服务器”页面的二维码。'**
+  String get serverScanInvalid;
+
+  /// No description provided for @serverScanImageInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片里没有有效的服务器连接地址。'**
+  String get serverScanImageInvalid;
+
+  /// No description provided for @serverScanPickImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'从图片识别'**
+  String get serverScanPickImage;
+
+  /// No description provided for @serverScanTorch.
+  ///
+  /// In zh, this message translates to:
+  /// **'手电筒'**
+  String get serverScanTorch;
+
+  /// No description provided for @serverScanSwitchCamera.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换摄像头'**
+  String get serverScanSwitchCamera;
+
+  /// No description provided for @serverScanConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接到这台服务器？'**
+  String get serverScanConfirmTitle;
+
+  /// No description provided for @serverScanConfirmCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'将检查 {address}。不会登录，也不会上传相机画面或图片。'**
+  String serverScanConfirmCheck(String address);
+
+  /// No description provided for @serverScanConfirmSwitch.
+  ///
+  /// In zh, this message translates to:
+  /// **'将连接到 {address}。当前账号会退出，原登录凭据不会发到新地址；本机记录保留。'**
+  String serverScanConfirmSwitch(String address);
 }
 
 class _AppLocalizationsDelegate

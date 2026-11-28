@@ -233,6 +233,8 @@ git add lib/services/ai_recognition/models.dart test/services/ai_recognition/mod
 git commit -m "feat(ai): declare the audio field extraction capability"
 ```
 
+**关于这个标志的定位**（复查后补充）：它**只作声明**，不参与任何选择逻辑。判断一个档案是否用于「音频→字段」一律看 `kind`（见 Task 6）。之所以不删掉它，是因为本类既有的模式就是「一项能力一个布尔」，且后续配置界面可以用它做提示；但**它不能与 `kind` 形成两个需要同时设置的开关**，否则会造出「档案配好了却选不中」的隐蔽问题。
+
 ---
 
 ### Task 3: 把 `AiRecognitionResult` 迁到 models.dart 并新增 provider 接口
@@ -246,7 +248,9 @@ git commit -m "feat(ai): declare the audio field extraction capability"
 
 - [ ] **Step 1: 写失败的测试**
 
-新建 `test/services/ai_recognition/audio_field_extraction_test.dart`：
+新建 `test/services/ai_recognition/audio_field_extraction_test.dart`。
+
+**注意**：只断言「`AiRecognitionResult` 可用」是**不够**的——搬迁前 barrel 仍从 `pipeline.dart` 导出它，测试会直接通过，构不成红灯。因此这里用一个假实现逼出新接口：
 
 ```dart
 import 'dart:typed_data';
@@ -254,39 +258,87 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlogtool/services/ai_recognition/ai_recognition.dart';
 
+/// 实现新接口的假对象。接口不存在时本文件无法编译，这才是真正的红灯。
+final class _FakeAudioFieldExtractionProvider
+    implements AudioFieldExtractionProvider {
+  _FakeAudioFieldExtractionProvider(this.profile);
+
+  @override
+  final AiProviderProfile profile;
+
+  @override
+  AiProviderCapabilities get capabilities => profile.capabilities;
+
+  @override
+  Future<AiRecognitionResult> extractFieldsFromAudio(
+    AudioSegment audio, {
+    String? instructions,
+    AiRequestOptions options = const AiRequestOptions(),
+  }) async =>
+      AiRecognitionResult(
+        transcription: Transcription(text: 'BG5DBL 宁波高新区'),
+        candidates: [
+          RecognitionCandidate(
+            fields: const {'callsign': 'BG5DBL'},
+            sourceText: 'BG5DBL 宁波高新区',
+          ),
+        ],
+      );
+
+  @override
+  void close() {}
+}
+
 void main() {
-  test('AiRecognitionResult is reachable from models and holds both parts', () {
-    final result = AiRecognitionResult(
-      transcription: Transcription(text: 'BG5DBL 宁波高新区'),
-      candidates: [
-        RecognitionCandidate(
-          fields: const {'callsign': 'BG5DBL'},
-          sourceText: 'BG5DBL 宁波高新区',
-        ),
-      ],
+  AiProviderProfile profile() => AiProviderProfile(
+        id: 'p',
+        name: 'qwen',
+        kind: AiProviderKind.audioFieldExtraction,
+        protocol: AiProtocol.openAiChatCompletionsAudio,
+        baseUrl: Uri.parse('https://example.com/v1'),
+        model: 'm',
+      );
+
+  AudioSegment segment() => AudioSegment(
+        bytes: Uint8List.fromList(const [1, 2, 3]),
+        mimeType: 'audio/wav',
+        fileName: 's.wav',
+        sampleRateHz: 16000,
+      );
+
+  test('the audio field extraction contract returns transcript and fields',
+      () async {
+    final provider = _FakeAudioFieldExtractionProvider(profile());
+    final result = await provider.extractFieldsFromAudio(
+      segment(),
+      instructions: 'extract one record',
     );
-    expect(result.transcription.text, contains('BG5DBL'));
+    expect(result.transcription.text, 'BG5DBL 宁波高新区');
     expect(result.candidates.single.fields['callsign'], 'BG5DBL');
   });
 
-  test('AudioSegment carries what a provider needs to build a request', () {
-    final segment = AudioSegment(
-      bytes: Uint8List.fromList(const [1, 2, 3]),
-      mimeType: 'audio/wav',
-      fileName: 'segment.wav',
-      sampleRateHz: 16000,
-      channelCount: 1,
+  test('AiRecognitionResult lives in models.dart', () {
+    // 通过 models.dart 直接引用：若该类仍定义在 pipeline.dart，本文件将编译失败。
+    // 不能只依赖桶文件——桶同时导出 pipeline.dart，那样即便类没搬走也照样通过。
+    final models.AiRecognitionResult result = models.AiRecognitionResult(
+      transcription: models.Transcription(text: 'x'),
+      candidates: const [],
     );
-    expect(segment.mimeType, 'audio/wav');
-    expect(segment.sampleRateHz, 16000);
+    expect(result.candidates, isEmpty);
   });
 }
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+该文件顶部除桶文件外，还需一个带前缀的 import：
+
+```dart
+import 'package:openlogtool/services/ai_recognition/models.dart' as models;
+```
+
+**Step 2: 运行测试确认失败**
 
 Run: `flutter test test/services/ai_recognition/audio_field_extraction_test.dart`
-Expected: FAIL，`AiRecognitionResult` 不在 `models.dart` 的作用域内（barrel 仍能导出，因此只有在 Step 3 删掉 pipeline 中的定义后才会真正失败；先跑一遍确认当前通过，再进入 Step 3）
+Expected: 编译失败，`AudioFieldExtractionProvider` 未定义
 
 - [ ] **Step 3: 搬迁并新增接口**
 
@@ -620,6 +672,12 @@ group('ProtocolAudioFieldExtractionProvider', () {
 });
 ```
 
+**实施时必须对上面的测试样例做三处修正**——这是实施中发现的原样例真实缺陷，已在提交中修正，记录如下以免后人照抄：
+
+1. **凭据**：`profileWith` 造出的档案走默认 `AiCredentialTransport.bearer()`（`isRequired: true`），请求会在解析之前抛 `missingCredentials`，四条用例全部失败。给该档案加 `credentialTransport: const AiCredentialTransport.none(),`。
+2. **编码**：`http.Response(String, ...)` 在未给 `content-type` 时按 **latin1** 编码，中文响应体（`宁波高新区`、`嗯…` 等）会直接抛错并被包成 `network`。三个 mock 响应都要加 `headers: const {'content-type': 'application/json; charset=utf-8'}`。
+3. **await**：非 JSON 那条若写成 `expect(() => future, throwsA(...))`，同步闭包不会 await，紧随的 `provider.close()` 会中止在途请求，实际得到 `closed` 而非 `invalidResponse`。改为 `await expectLater(provider.extractFieldsFromAudio(segment()), throwsA(...))`。
+
 - [ ] **Step 2: 运行测试确认失败**
 
 Run: `flutter test test/services/ai_recognition/audio_field_extraction_test.dart`
@@ -828,6 +886,9 @@ AiRecognitionResult _parseAudioFieldExtraction(
   }
 
   final rawFields = resolved['fields'];
+  if (rawFields != null && rawFields is! Map) {
+    throw _invalidResponse(profile, 'The fields member is not an object');
+  }
   final fields = <String, Object?>{};
   if (rawFields is Map) {
     for (final entry in rawFields.entries) {
@@ -868,7 +929,8 @@ AiRecognitionResult _parseAudioFieldExtraction(
               fields: fields,
               sourceText: transcription.text,
               metadata: {
-                'provider': profile.id,
+                'providerId': profile.id,
+                'protocol': profile.protocol.name,
                 'model': profile.model,
                 if (uncertain.isNotEmpty) 'uncertain': uncertain,
               },
@@ -1038,11 +1100,14 @@ Return {"transcript":"…","fields":{}} when the audio has no check-in data.
 
 ```dart
   /// 当前用于模式 A 的多模态档案；未配置时返回 null。
+  ///
+  /// 只按 [AiProviderKind.audioFieldExtraction] 判定：`kind` 是这一用途的唯一
+  /// 权威来源。`capabilities.supportsAudioFieldExtraction` 只是给界面看的声明，
+  /// 不参与选择——否则会出现「档案配好了却选不中」这种难查的问题。
   AiProviderProfile? get activeAudioFieldExtractionProfile =>
       _profiles.firstWhereOrNull(
         (profile) =>
-            profile.kind == AiProviderKind.audioFieldExtraction &&
-            profile.capabilities.supportsAudioFieldExtraction,
+            profile.kind == AiProviderKind.audioFieldExtraction,
       );
 ```
 
@@ -1060,6 +1125,14 @@ git add lib/services/ai_recognition_runtime.dart lib/providers/ai_recognition_se
         test/services/ai_recognition_runtime_test.dart
 git commit -m "feat(ai): add the single-call record recognition entry"
 ```
+
+**实施中发现的三处修订**（复查后落地，以实际提交为准）：
+
+1. **不要 `recognizeRecordWith` 这种静态转发接缝**。它让测试变成恒真断言——把 `recognizeRecord` 的函数体整段删掉，测试照样全绿。改为给 `recognizeRecord` 加一个可选的工厂参数 `AudioFieldExtractionProviderFactory? providerFactory`（默认 `AiProviderFactory.createAudioFieldExtraction`），并让测试**真的走 `recognizeRecord`**：配置一个真实档案、注入计数用的假 provider、断言工厂与 provider 各被调用一次、`instructions` 等于真实常量、`close()` 被调用、以及未配置档案时抛错。这与本仓既有的构造器/参数注入风格一致。
+2. **不要用 `StateError` 抛内部码**。`StateError('AI_AUDIO_FIELD_EXTRACTION_PROFILE_REQUIRED')` 属 §13 禁止进入界面的内部标识，而 UI 的兜底 `catch` 会 `error.toString()` 把它弹给用户。改用 `AiRecognitionException(kind: AiRecognitionErrorKind.invalidConfiguration, message: 'No audio field extraction profile is configured')`——引擎边界统一抛这一种异常，Task 7 的 kind 映射即可自动接住。
+3. **`activeAudioFieldExtractionProfile` 的取值策略是临时方案**，需在注释中标注：目前取第一个 kind 匹配的档案；Plan 2 引入配置界面时改为与 `activeFieldExtractionProfile` 一致的显式 active-id 选择（现在补 id 槽位而没有界面去设置，只会让它永远是 null，反而使模式 A 不可用）。
+
+**关于本任务新增符号尚无生产调用方**：`recognizeRecord`、`audioFieldExtractionInstructions`、`activeAudioFieldExtractionProfile` 属为 Plan 2 预埋，**不要**当成遗留代码清理。
 
 ---
 
@@ -1171,6 +1244,12 @@ Expected: 全部 PASS
 git add lib/services/ai_recognition/errors.dart test/services/ai_recognition/error_messages_test.dart
 git commit -m "feat(ai): add user-facing error messages"
 ```
+
+**复查后的两处补充与一条显式取舍**（以实际提交为准）：
+
+1. **泄漏测试必须连 camelCase 的 kind 名一起挡**。原样例的正则 `[A-Z][A-Z0-9_]{4,}|Exception|internal detail` 只抓大写内部码，而 §13.1 明确把 `missingCredentials`、`invalidConfiguration` 这类 kind 名列为禁止进入界面的标识——实测把文案改成 `error.kind.name` 时旧正则抓不到全小写的 `cancelled`。遍历 kind 时要额外断言 `expect(message, isNot(contains(kind.name)))`。
+2. **状态码分支要断言全**：`413 || 415` 这条 arm 原样例没覆盖，`statusCode == null` 与未知码（如 500）也只是被「顺带」执行，需各自补断言。
+3. **显式取舍：本任务暂时硬编码简体中文，Plan 2 必须改为本地化**。仓库支持英文界面（`lib/l10n/app_en.arb` 在维护、`resolveAppLocale` 支持 `en_US`），而 §13 要求的是「格式化**与本地化**」，所以硬编码中文不是最终形态。选择现在不搬进 `.arb`，是为了让它与 Plan 2 的其他 AI 文案（服务商预设、连接测试、复核面板）一起本地化，避免把一件事拆成两处。该限制须写进函数文档注释，并在 Plan 2 范围内跟踪——**连同 UI 侧仍在用 `error.toString()` / `error.message` / `$error` 的现存泄漏点一起改**：`lib/widgets/ai_recognition_control.dart:148,196,204,234,241,316,320,415` 与 `lib/widgets/dictionary_manager.dart:510`（§13.2 要求的四处位置，不只是兜底 `catch`）。
 
 ---
 
@@ -1362,7 +1441,10 @@ git commit -m "test(ai): add the multimodal model comparison harness"
 | §10.1 前置横评实验 | Task 8 |
 | §4 校对层、§3.2 静音切分、§3.3 记录级上下文、§6 额度、§7 复核面板、§8 配置体验 | Plan 2–5 |
 
-**已知缺口**：Task 6 的 `recognizeRecord` 目前只用注入执行器测试，未覆盖「空音频 + 纯文本」这条补救路径——它依赖 Plan 2 的设置接线，因此在该计划的验收里补测。
+**已知缺口**：
+
+- 「空音频 + 纯文本」的补救路径未覆盖，依赖 Plan 2 的设置接线（该计划的验收里补测）。
+- `recognizeRecord` 里那行 `await settings.initialized` 无测试覆盖。Code review 的存活变异证实了这一点——把它删掉测试仍全绿，因为测试用的 settings 在调用前已初始化。补法：用一个受控未完成的 `preferencesLoader` 构造 settings，立即调用 `recognizeRecord`，若生产代码漏了 `await` 就会因读到空档案而抛 `invalidConfiguration`。
 
 **占位扫描**：无 TBD / TODO。Task 7 的文案映射已按 `errors.dart` 的真实枚举（`invalidConfiguration` / `unsupportedProtocol` / `missingCredentials` / `audioRejected` / `timeout` / `network` / `httpStatus` / `invalidResponse` / `cancelled` / `closed`）逐项写全，`httpStatus` 按状态码分支；测试强制覆盖全部枚举值，不构成占位。
 

@@ -197,4 +197,109 @@ void main() {
       );
     });
   });
+
+  group('audioFieldExtraction kind', () {
+    test('accepts the chat audio protocol', () {
+      expect(
+        AiProtocol.openAiChatCompletionsAudio
+            .supports(AiProviderKind.audioFieldExtraction),
+        isTrue,
+      );
+    });
+
+    test('accepts jsonHttp for providers with a request template', () {
+      expect(
+        AiProtocol.jsonHttp.supports(AiProviderKind.audioFieldExtraction),
+        isTrue,
+      );
+    });
+
+    test('rejects protocols that cannot carry audio', () {
+      expect(
+        AiProtocol.openAiChatCompletions
+            .supports(AiProviderKind.audioFieldExtraction),
+        isFalse,
+      );
+      expect(
+        AiProtocol.openAiAudioTranscriptions
+            .supports(AiProviderKind.audioFieldExtraction),
+        isFalse,
+      );
+    });
+
+    test('profile rejects a protocol that cannot carry audio', () {
+      expect(
+        () => AiProviderProfile(
+          id: 'p1',
+          name: 'bad',
+          kind: AiProviderKind.audioFieldExtraction,
+          protocol: AiProtocol.openAiChatCompletions,
+          baseUrl: Uri.parse('https://example.com/v1'),
+          model: 'm',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('kind survives a JSON round trip', () {
+      final json = AiProviderProfile(
+        id: 'p1',
+        name: 'qwen',
+        kind: AiProviderKind.audioFieldExtraction,
+        protocol: AiProtocol.openAiChatCompletionsAudio,
+        baseUrl: Uri.parse('https://example.com/compatible-mode/v1'),
+        model: 'qwen3.8-omni-flash',
+      ).toJson();
+      expect(
+        AiProviderProfile.fromJson(json).kind,
+        AiProviderKind.audioFieldExtraction,
+      );
+    });
+  });
+
+  group('capabilities', () {
+    test('defaults to not supporting audio field extraction', () {
+      expect(
+        const AiProviderCapabilities().supportsAudioFieldExtraction,
+        isFalse,
+      );
+    });
+
+    test('round trips through JSON', () {
+      const capabilities = AiProviderCapabilities(
+        supportsAudioFieldExtraction: true,
+      );
+      expect(
+        AiProviderCapabilities.fromJson(capabilities.toJson())
+            .supportsAudioFieldExtraction,
+        isTrue,
+      );
+    });
+
+    test('missing key falls back to false for older stored data', () {
+      expect(
+        AiProviderCapabilities.fromJson(const {}).supportsAudioFieldExtraction,
+        isFalse,
+      );
+    });
+  });
+
+  group('audioFieldExtraction jsonHttp profile', () {
+    test('profile accepts jsonHttp for audio field extraction', () {
+      expect(
+        () => AiProviderProfile(
+          id: 'p2',
+          name: 'template',
+          kind: AiProviderKind.audioFieldExtraction,
+          protocol: AiProtocol.jsonHttp,
+          baseUrl: Uri.parse('https://example.com/v1'),
+          model: 'm',
+          requestOptions: const {
+            'requestTemplate': {'audio': '{{audio.dataUrl}}'},
+          },
+        ),
+        returnsNormally,
+      );
+    });
+  });
 }

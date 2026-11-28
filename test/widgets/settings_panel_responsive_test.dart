@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlogtool/l10n/l10n.dart';
 import 'package:openlogtool/providers/app_info_provider.dart';
 import 'package:openlogtool/providers/ai_recognition_settings_provider.dart';
+import 'package:openlogtool/services/ai_recognition/models.dart';
 import 'package:openlogtool/providers/server_provider.dart';
 import 'package:openlogtool/providers/settings_provider.dart';
 import 'package:openlogtool/screens/home_screen.dart';
@@ -235,9 +236,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('AI-assisted recognition'), findsOneWidget);
-    expect(find.text('Audio transcription multipart'), findsOneWidget);
-    expect(find.text('Chat input_audio'), findsOneWidget);
-    expect(find.text('Generic JSON HTTP'), findsWidgets);
+    // The multimodal card shares the Chat input_audio and Generic JSON labels,
+    // so pin this test to the ASR stage it is about.
+    final asrStage = find.byKey(const Key('ai-stage-speechRecognition'));
+    expect(
+      find.descendant(
+        of: asrStage,
+        matching: find.text('Audio transcription multipart'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: asrStage,
+        matching: find.text('Chat input_audio'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: asrStage,
+        matching: find.text('Generic JSON HTTP'),
+      ),
+      findsOneWidget,
+    );
 
     final addAsrProfile = find.byKey(
       const Key('ai-add-profile-speechRecognition'),
@@ -379,6 +401,233 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('ai-profile-name')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('offers an audio field extraction profile', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    _usePlatformLocale(tester, const Locale('en', 'US'));
+    await _setSurface(tester, const Size(1200, 900));
+    final providers = _SettingsProviders();
+    addTearDown(providers.dispose);
+
+    await tester.pumpWidget(_SettingsPanelHarness(providers: providers));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings-category-ai')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('ai-stage-audioFieldExtraction')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('ai-add-profile-audioFieldExtraction')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('prefills the editor from a preset', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    _usePlatformLocale(tester, const Locale('en', 'US'));
+    await _setSurface(tester, const Size(1200, 900));
+    final providers = _SettingsProviders();
+    addTearDown(providers.dispose);
+
+    await tester.pumpWidget(_SettingsPanelHarness(providers: providers));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings-category-ai')));
+    await tester.pumpAndSettle();
+
+    final addAudio = find.byKey(
+      const Key('ai-add-profile-audioFieldExtraction'),
+    );
+    final scrollable = find
+        .descendant(
+          of: find.byKey(const Key('settings-panel-scroll')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      addAudio,
+      240,
+      scrollable: scrollable,
+    );
+    await tester.tap(addAudio);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('ai-profile-preset')), findsOneWidget);
+    expect(find.text('Alibaba Cloud Bailian'), findsWidgets);
+    expect(
+      find.text('Recommended. Pay as you go; audio is very cheap'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Filled in from the preset; you only need the API key'),
+      findsOneWidget,
+    );
+    final baseUrl = tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(const Key('ai-profile-base-url')),
+        matching: find.byType(TextField),
+      ),
+    );
+    expect(baseUrl.controller!.text, contains('dashscope'));
+
+    await tester.enterText(find.byKey(const Key('ai-profile-name')), 'My net');
+    await tester.enterText(
+      find.byKey(const Key('ai-profile-secret')),
+      'secret-value',
+    );
+    await tester.tap(find.byKey(const Key('ai-profile-preset')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom').last);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(
+              of: find.byKey(const Key('ai-profile-name')),
+              matching: find.byType(TextField),
+            ),
+          )
+          .controller!
+          .text,
+      'My net',
+    );
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(
+              of: find.byKey(const Key('ai-profile-secret')),
+              matching: find.byType(TextField),
+            ),
+          )
+          .controller!
+          .text,
+      'secret-value',
+    );
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(
+              of: find.byKey(const Key('ai-profile-base-url')),
+              matching: find.byType(TextField),
+            ),
+          )
+          .controller!
+          .text,
+      contains('example.com'),
+    );
+  });
+
+  testWidgets('enables the AI switch with only a multimodal profile',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    _usePlatformLocale(tester, const Locale('en', 'US'));
+    await _setSurface(tester, const Size(1200, 900));
+    final providers = _SettingsProviders();
+    addTearDown(providers.dispose);
+    await providers.aiRecognition.initialized;
+    await providers.aiRecognition.upsertProfile(
+      AiProviderProfile(
+        id: 'multimodal',
+        name: 'Multimodal',
+        kind: AiProviderKind.audioFieldExtraction,
+        protocol: AiProtocol.openAiChatCompletionsAudio,
+        baseUrl: Uri.parse('https://audio.example/v1'),
+        model: 'audio-model',
+        credentialTransport: const AiCredentialTransport.none(),
+        capabilities: const AiProviderCapabilities(
+          supportsAudioFieldExtraction: true,
+        ),
+      ),
+    );
+    await providers.aiRecognition
+        .setActiveAudioFieldExtractionProfile('multimodal');
+
+    await tester.pumpWidget(_SettingsPanelHarness(providers: providers));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings-category-ai')));
+    await tester.pumpAndSettle();
+
+    final enabledSwitch = tester.widget<Switch>(
+      find.descendant(
+        of: find.byKey(const Key('ai-recognition-enabled')),
+        matching: find.byType(Switch),
+      ),
+    );
+    expect(enabledSwitch.onChanged, isNotNull);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('ai-recognition-enabled')),
+        matching: find.byType(Switch),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(providers.aiRecognition.enabled, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('switches recognition mode without dropping the other profile',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    _usePlatformLocale(tester, const Locale('en', 'US'));
+    await _setSurface(tester, const Size(1200, 900));
+    final providers = _SettingsProviders();
+    addTearDown(providers.dispose);
+    await providers.aiRecognition.initialized;
+    await providers.aiRecognition.upsertProfile(
+      AiProviderProfile(
+        id: 'asr',
+        name: 'Speech',
+        kind: AiProviderKind.speechRecognition,
+        protocol: AiProtocol.openAiAudioTranscriptions,
+        baseUrl: Uri.parse('https://speech.example/v1'),
+        model: 'speech-model',
+        credentialTransport: const AiCredentialTransport.none(),
+      ),
+    );
+    await providers.aiRecognition.upsertProfile(
+      AiProviderProfile(
+        id: 'multimodal',
+        name: 'Multimodal',
+        kind: AiProviderKind.audioFieldExtraction,
+        protocol: AiProtocol.openAiChatCompletionsAudio,
+        baseUrl: Uri.parse('https://audio.example/v1'),
+        model: 'audio-model',
+        credentialTransport: const AiCredentialTransport.none(),
+        capabilities: const AiProviderCapabilities(
+          supportsAudioFieldExtraction: true,
+        ),
+      ),
+    );
+    await providers.aiRecognition.setActiveAsrProfile('asr');
+    await providers.aiRecognition
+        .setActiveAudioFieldExtractionProfile('multimodal');
+
+    await tester.pumpWidget(_SettingsPanelHarness(providers: providers));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings-category-ai')));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<ChoiceChip>(
+              find.byKey(const Key('ai-recognition-mode-audio')))
+          .selected,
+      isTrue,
+    );
+    await tester.tap(find.byKey(const Key('ai-recognition-mode-speech')));
+    await tester.pumpAndSettle();
+
+    expect(providers.aiRecognition.recognitionMode, AiRecognitionMode.speech);
+    expect(providers.aiRecognition.activeAsrProfileId, 'asr');
+    expect(
+      providers.aiRecognition.activeAudioFieldExtractionProfileId,
+      'multimodal',
+    );
     expect(tester.takeException(), isNull);
   });
 }

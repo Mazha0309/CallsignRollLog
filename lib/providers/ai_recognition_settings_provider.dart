@@ -8,6 +8,9 @@ import 'package:openlogtool/services/ai_recognition/providers.dart';
 import 'package:openlogtool/services/text_assistant.dart';
 import 'package:openlogtool/services/key_value_store.dart';
 
+/// Which recording path is in use. Profiles for the other path stay saved.
+enum AiRecognitionMode { speech, audio }
+
 /// On-device AI configuration. Provider profiles are ordinary exportable JSON;
 /// credentials are referenced by ID and live only in [AiCredentialStore].
 final class AiRecognitionSettingsProvider with ChangeNotifier {
@@ -31,6 +34,8 @@ final class AiRecognitionSettingsProvider with ChangeNotifier {
   List<AiProviderProfile> _profiles = const [];
   String? _activeAsrProfileId;
   String? _activeFieldExtractionProfileId;
+  String? _activeAudioFieldExtractionProfileId;
+  AiRecognitionMode? _recognitionMode;
   bool _enabled = false;
   bool _useLocalReferenceContext = true;
   TextAssistantConfig? _textAssistantConfig;
@@ -53,11 +58,43 @@ final class AiRecognitionSettingsProvider with ChangeNotifier {
   Iterable<AiProviderProfile> get fieldExtractionProfiles => _profiles.where(
         (profile) => profile.kind == AiProviderKind.fieldExtraction,
       );
+  Iterable<AiProviderProfile> get audioFieldExtractionProfiles =>
+      _profiles.where(
+        (profile) => profile.kind == AiProviderKind.audioFieldExtraction,
+      );
   String? get activeAsrProfileId => _activeAsrProfileId;
   String? get activeFieldExtractionProfileId => _activeFieldExtractionProfileId;
+  String? get activeAudioFieldExtractionProfileId =>
+      _activeAudioFieldExtractionProfileId;
   AiProviderProfile? get activeAsrProfile => _profileById(_activeAsrProfileId);
   AiProviderProfile? get activeFieldExtractionProfile =>
       _profileById(_activeFieldExtractionProfileId);
+
+  /// 当前用于模式 A 的多模态档案；未配置时返回 null。
+  ///
+  /// 只按 [AiProviderKind.audioFieldExtraction] 判定：`kind` 是这一用途的唯一
+  /// 权威来源。`capabilities.supportsAudioFieldExtraction` 只是给界面看的声明，
+  /// 不参与选择——否则会出现「档案配好了却选不中」这种难查的问题。
+  AiProviderProfile? get activeAudioFieldExtractionProfile => _profileById(
+        _activeAudioFieldExtractionProfileId,
+        AiProviderKind.audioFieldExtraction,
+      );
+
+  /// Explicit choice when the user has switched. Otherwise a saved multimodal
+  /// profile keeps the previous one-call behavior; speech is the fallback.
+  AiRecognitionMode get recognitionMode {
+    final selected = _recognitionMode;
+    if (selected != null) return selected;
+    if (_activeAudioFieldExtractionProfileId != null) {
+      return AiRecognitionMode.audio;
+    }
+    return AiRecognitionMode.speech;
+  }
+
+  AiProviderProfile? get activeRecognitionProfile => switch (recognitionMode) {
+        AiRecognitionMode.speech => activeAsrProfile,
+        AiRecognitionMode.audio => activeAudioFieldExtractionProfile,
+      };
 
   AiCredentialResolver get credentialResolver => resolveCredentials;
 
@@ -72,6 +109,8 @@ final class AiRecognitionSettingsProvider with ChangeNotifier {
       _profiles = const [];
       _activeAsrProfileId = null;
       _activeFieldExtractionProfileId = null;
+      _activeAudioFieldExtractionProfileId = null;
+      _recognitionMode = null;
       _enabled = false;
       _useLocalReferenceContext = true;
       _textAssistantConfig = null;
@@ -109,7 +148,16 @@ final class AiRecognitionSettingsProvider with ChangeNotifier {
       json['activeFieldExtractionProfileId'],
       AiProviderKind.fieldExtraction,
     );
-    _enabled = json['enabled'] == true && _activeAsrProfileId != null;
+    _activeAudioFieldExtractionProfileId = _validActiveId(
+      json['activeAudioFieldExtractionProfileId'],
+      AiProviderKind.audioFieldExtraction,
+    );
+    _recognitionMode = switch (json['recognitionMode']) {
+      'speech' => AiRecognitionMode.speech,
+      'audio' => AiRecognitionMode.audio,
+      _ => null,
+    };
+    _enabled = json['enabled'] == true && activeRecognitionProfile != null;
     _useLocalReferenceContext = json['useLocalReferenceContext'] != false;
     final textAssistant = json['textAssistant'];
     if (textAssistant != null) {
@@ -126,11 +174,20 @@ final class AiRecognitionSettingsProvider with ChangeNotifier {
 
   Future<void> setEnabled(bool value) => _mutate(() async {
         await initialized;
-        if (value && activeAsrProfile == null) {
+        if (value && activeRecognitionProfile == null) {
           throw StateError('AI_ASR_PROFILE_REQUIRED');
         }
         if (_enabled == value) return;
         _enabled = value;
+        notifyListeners();
+        await _persist();
+      });
+
+  Future<void> setRecognitionMode(AiRecognitionMode mode) => _mutate(() async {
+        await initialized;
+        if (_recognitionMode == mode) return;
+        _recognitionMode = mode;
+        if (activeRecognitionProfile == null) _enabled = false;
         notifyListeners();
         await _persist();
       });
@@ -233,7 +290,7 @@ final class AiRecognitionSettingsProvider with ChangeNotifier {
         _requireKind(profileId, AiProviderKind.speechRecognition);
         if (_activeAsrProfileId == profileId) return;
         _activeAsrProfileId = profileId;
-        if (profileId == null) _enabled = false;
+        _disableIfModeHasNoProfile();
         notifyListeners();
         await _persist();
       });
@@ -244,6 +301,17 @@ final class AiRecognitionSettingsProvider with ChangeNotifier {
         _requireKind(profileId, AiProviderKind.fieldExtraction);
         if (_activeFieldExtractionProfileId == profileId) return;
         _activeFieldExtractionProfileId = profileId;
+        notifyListeners();
+        await _persist();
+      });
+
+  Future<void> setActiveAudioFieldExtractionProfile(String? profileId) =>
+      _mutate(() async {
+        await initialized;
+        _requireKind(profileId, AiProviderKind.audioFieldExtraction);
+        if (_activeAudioFieldExtractionProfileId == profileId) return;
+        _activeAudioFieldExtractionProfileId = profileId;
+        _disableIfModeHasNoProfile();
         notifyListeners();
         await _persist();
       });
@@ -271,12 +339,16 @@ final class AiRecognitionSettingsProvider with ChangeNotifier {
         if (_activeAsrProfileId == profile.id &&
             profile.kind != AiProviderKind.speechRecognition) {
           _activeAsrProfileId = null;
-          _enabled = false;
         }
         if (_activeFieldExtractionProfileId == profile.id &&
             profile.kind != AiProviderKind.fieldExtraction) {
           _activeFieldExtractionProfileId = null;
         }
+        if (_activeAudioFieldExtractionProfileId == profile.id &&
+            profile.kind != AiProviderKind.audioFieldExtraction) {
+          _activeAudioFieldExtractionProfileId = null;
+        }
+        _disableIfModeHasNoProfile();
         notifyListeners();
         await _persist();
 
@@ -298,11 +370,14 @@ final class AiRecognitionSettingsProvider with ChangeNotifier {
         );
         if (_activeAsrProfileId == profileId) {
           _activeAsrProfileId = null;
-          _enabled = false;
         }
         if (_activeFieldExtractionProfileId == profileId) {
           _activeFieldExtractionProfileId = null;
         }
+        if (_activeAudioFieldExtractionProfileId == profileId) {
+          _activeAudioFieldExtractionProfileId = null;
+        }
+        _disableIfModeHasNoProfile();
         notifyListeners();
         await _persist();
 
@@ -397,6 +472,8 @@ final class AiRecognitionSettingsProvider with ChangeNotifier {
         _profiles = List.unmodifiable(imported);
         _activeAsrProfileId = null;
         _activeFieldExtractionProfileId = null;
+        _activeAudioFieldExtractionProfileId = null;
+        _recognitionMode = null;
         _enabled = false;
         _useLocalReferenceContext = true;
         notifyListeners();
@@ -420,6 +497,8 @@ final class AiRecognitionSettingsProvider with ChangeNotifier {
         _profiles = const [];
         _activeAsrProfileId = null;
         _activeFieldExtractionProfileId = null;
+        _activeAudioFieldExtractionProfileId = null;
+        _recognitionMode = null;
         _enabled = false;
         _textAssistantConfig = null;
         _textAssistantEnabled = false;
@@ -432,6 +511,10 @@ final class AiRecognitionSettingsProvider with ChangeNotifier {
         }
       });
 
+  void _disableIfModeHasNoProfile() {
+    if (activeRecognitionProfile == null) _enabled = false;
+  }
+
   Future<void> _persist() {
     final encoded = jsonEncode({
       'schemaVersion': schemaVersion,
@@ -443,6 +526,9 @@ final class AiRecognitionSettingsProvider with ChangeNotifier {
         'textAssistant': _textAssistantConfig!.toJson(),
       'activeAsrProfileId': _activeAsrProfileId,
       'activeFieldExtractionProfileId': _activeFieldExtractionProfileId,
+      'activeAudioFieldExtractionProfileId':
+          _activeAudioFieldExtractionProfileId,
+      if (_recognitionMode != null) 'recognitionMode': _recognitionMode!.name,
       'profiles': _profiles.map((profile) => profile.toJson()).toList(),
     });
     return _enqueuePreferenceOperation((preferences) async {
@@ -486,10 +572,12 @@ final class AiRecognitionSettingsProvider with ChangeNotifier {
     return result.future;
   }
 
-  AiProviderProfile? _profileById(String? id) {
+  AiProviderProfile? _profileById(String? id, [AiProviderKind? kind]) {
     if (id == null) return null;
     for (final profile in _profiles) {
-      if (profile.id == id) return profile;
+      if (profile.id == id && (kind == null || profile.kind == kind)) {
+        return profile;
+      }
     }
     return null;
   }

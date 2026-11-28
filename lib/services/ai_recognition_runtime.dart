@@ -17,6 +17,8 @@ typedef AiFieldExtractionExecutor = Future<AiRecognitionResult> Function(
   AiCancellationToken cancellationToken, {
   String? referenceContext,
 });
+typedef AudioFieldExtractionProviderFactory = AudioFieldExtractionProvider
+    Function(AiProviderProfile profile);
 
 abstract final class AiRecognitionRuntime {
   static const transcriptionPrompt =
@@ -41,6 +43,28 @@ as "BG5EUU". Extract the caller's final confirmed callsign, never a controller
 prompt, partial suffix, or uncertain readback. Check the entire transcript for
 explicit equipment and QTH statements before omitting those fields.
 Keep RST sent and received separate.
+Write device, antenna, qth, height, and remarks in Simplified Chinese (zh-CN).
+Do not translate Chinese place names, radio names, or antenna names into English.
+Callsigns stay uppercase Latin letters. RST stays digits. Power stays digits plus W.
+''';
+
+  /// 模式 A 的指令：一次调用同时要转写与字段。
+  static const audioFieldExtractionInstructions = '''
+Listen to one amateur-radio net check-in and return a single JSON object:
+{"transcript":"<verbatim transcript>","fields":{...},"uncertain":[...]}
+
+"fields" accepts only these optional string keys:
+callsign, device, antenna, power, qth, height, rstSent, rstRcvd, remarks.
+Never return time. Never return the net controller callsign; it belongs to the
+session context. Omit any field not clearly spoken. Do not infer or invent
+values. Normalize explicitly spoken transmit power to digits plus W.
+Decode NATO phonetic spelling when it clearly forms a callsign, and return
+callsigns uppercase without spaces.
+List in "uncertain" any field you had to guess or that was hard to hear.
+Write device, antenna, qth, height, and remarks in Simplified Chinese (zh-CN).
+Do not translate Chinese place names, radio names, or antenna names into English.
+Callsigns stay uppercase Latin letters. RST stays digits. Power stays digits plus W.
+Return {"transcript":"…","fields":{}} when the audio has no check-in data.
 ''';
 
   static Future<AiRecognitionResult> recognize(
@@ -50,6 +74,41 @@ Keep RST sent and received separate.
   ) async {
     final transcription = await transcribe(audio, settings, cancellationToken);
     return extractFields(transcription, settings, cancellationToken);
+  }
+
+  /// 模式 A 的入口：一次调用拿到转写与字段。
+  ///
+  /// 与 [recognize] 的区别是不经过独立的 ASR 与文字助手两次网络往返。
+  static Future<AiRecognitionResult> recognizeRecord(
+    AudioSegment audio,
+    AiRecognitionSettingsProvider settings,
+    AiCancellationToken cancellationToken, {
+    AudioFieldExtractionProviderFactory? providerFactory,
+  }) async {
+    await settings.initialized;
+    final profile = settings.activeAudioFieldExtractionProfile;
+    if (profile == null) {
+      throw const AiRecognitionException(
+        kind: AiRecognitionErrorKind.invalidConfiguration,
+        message: 'No audio field extraction profile is configured',
+      );
+    }
+    final provider =
+        (providerFactory ?? AiProviderFactory.createAudioFieldExtraction)(
+      profile,
+    );
+    try {
+      return await provider.extractFieldsFromAudio(
+        audio,
+        instructions: audioFieldExtractionInstructions,
+        options: AiRequestOptions(
+          credentialResolver: settings.credentialResolver,
+          cancellationToken: cancellationToken,
+        ),
+      );
+    } finally {
+      provider.close();
+    }
   }
 
   static Future<Transcription> transcribe(

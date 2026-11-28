@@ -1,7 +1,7 @@
 name: openlogtool
 description: Callsign Roll Log - 业余无线电点名记录与协作工具
 publish_to: 'none'
-version: 3.0.3-R
+version: 3.0.4-R
 license: AGPL-3.0
 homepage: https://github.com/Mazha0309/CallsignRollLog
 repository: https://github.com/Mazha0309/CallsignRollLog.git
@@ -22,6 +22,8 @@ dependencies:
   shared_preferences: ^2.2.2
   flutter_secure_storage: ^10.3.1
   file_picker: ^8.0.0+1
+  image: '>=4.3.0 <4.4.0'
+  zxing2: ^0.2.4
   path_provider: ^2.1.3
   excel: ^4.0.6
   provider: ^6.1.1

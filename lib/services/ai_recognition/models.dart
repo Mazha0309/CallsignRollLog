@@ -4,7 +4,10 @@ typedef AiJsonObject = Map<String, Object?>;
 
 enum AiProviderKind {
   speechRecognition,
-  fieldExtraction;
+  fieldExtraction,
+
+  /// 音频直接产出字段：一次调用同时返回转写与字段。设计的模式 A 用它。
+  audioFieldExtraction;
 
   static AiProviderKind fromJson(Object? value) => _enumFromJson(
         values,
@@ -25,6 +28,10 @@ enum AiProtocol {
             this == jsonHttp,
         AiProviderKind.fieldExtraction =>
           this == openAiChatCompletions || this == jsonHttp,
+        // 音频必须在请求体里，因此只有能携带 input_audio 的协议可用。
+        // jsonHttp 靠 requestTemplate 自行携带。
+        AiProviderKind.audioFieldExtraction =>
+          this == openAiChatCompletionsAudio || this == jsonHttp,
       };
 
   static AiProtocol fromJson(Object? value) => _enumFromJson(
@@ -39,6 +46,7 @@ final class AiProviderCapabilities {
   const AiProviderCapabilities({
     this.supportsAudioTranscription = false,
     this.supportsFieldExtraction = false,
+    this.supportsAudioFieldExtraction = false,
     this.supportsStreaming = false,
     this.supportsLanguageHint = false,
     this.supportsPrompt = false,
@@ -61,6 +69,11 @@ final class AiProviderCapabilities {
       supportsFieldExtraction: _bool(
         json['supportsFieldExtraction'],
         'supportsFieldExtraction',
+        fallback: false,
+      ),
+      supportsAudioFieldExtraction: _bool(
+        json['supportsAudioFieldExtraction'],
+        'supportsAudioFieldExtraction',
         fallback: false,
       ),
       supportsStreaming: _bool(
@@ -88,6 +101,14 @@ final class AiProviderCapabilities {
 
   final bool supportsAudioTranscription;
   final bool supportsFieldExtraction;
+
+  /// 一次调用直接从音频产出结构化字段，区别于
+  /// [supportsAudioTranscription] + [supportsFieldExtraction] 的两跳组合。
+  ///
+  /// 仅作能力声明，不参与 provider 选择：判断档案是否用于该用途一律以
+  /// [AiProviderKind.audioFieldExtraction] 为准，避免标志与 kind 变成两个
+  /// 必须同时设置的开关。
+  final bool supportsAudioFieldExtraction;
   final bool supportsStreaming;
   final bool supportsLanguageHint;
   final bool supportsPrompt;
@@ -97,6 +118,7 @@ final class AiProviderCapabilities {
   AiJsonObject toJson() => {
         'supportsAudioTranscription': supportsAudioTranscription,
         'supportsFieldExtraction': supportsFieldExtraction,
+        'supportsAudioFieldExtraction': supportsAudioFieldExtraction,
         'supportsStreaming': supportsStreaming,
         'supportsLanguageHint': supportsLanguageHint,
         'supportsPrompt': supportsPrompt,
@@ -669,4 +691,17 @@ Object? _copyJsonValue(Object? value) {
   // contract as persisted configuration.
   jsonEncode(value);
   throw ArgumentError.value(value, 'value', 'must contain only JSON values');
+}
+
+/// 一次调用的完整产出：原始转写与从中提取的候选字段。
+///
+/// 模式 A（音频直接产出字段）与既有两跳链路都用它作为统一返回类型。
+final class AiRecognitionResult {
+  const AiRecognitionResult({
+    required this.transcription,
+    required this.candidates,
+  });
+
+  final Transcription transcription;
+  final List<RecognitionCandidate> candidates;
 }

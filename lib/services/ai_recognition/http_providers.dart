@@ -31,6 +31,17 @@ abstract final class AiProviderFactory {
         httpClient: httpClient,
         timeout: timeout,
       );
+
+  static AudioFieldExtractionProvider createAudioFieldExtraction(
+    AiProviderProfile profile, {
+    http.Client? httpClient,
+    Duration timeout = const Duration(seconds: 60),
+  }) =>
+      ProtocolAudioFieldExtractionProvider(
+        profile: profile,
+        httpClient: httpClient,
+        timeout: timeout,
+      );
 }
 
 /// Batch ASR client selected entirely by [profile].
@@ -80,7 +91,7 @@ final class ProtocolAsrProvider implements AsrProvider {
     String? prompt,
     AiRequestOptions options = const AiRequestOptions(),
   }) async {
-    _validateAudio(audio);
+    _validateAudio(profile, audio);
     try {
       return await switch (profile.protocol) {
         AiProtocol.openAiAudioTranscriptions => _transcribeMultipart(
@@ -184,37 +195,7 @@ final class ProtocolAsrProvider implements AsrProvider {
       'chat',
       'completions',
     ]);
-    final content = <Object?>[];
-    if (_optionBool(profile, 'includePrompt', fallback: true)) {
-      if (_nonEmptyOrNull(prompt) case final promptText?) {
-        content.add({'type': 'text', 'text': promptText});
-      }
-    }
-    final base64Audio = base64Encode(audio.bytes);
-    final audioDataEncoding = _optionString(
-      profile,
-      'audioDataEncoding',
-      fallback: 'base64',
-    );
-    if (audioDataEncoding != 'base64' && audioDataEncoding != 'dataUrl') {
-      throw const FormatException(
-        'audioDataEncoding must be base64 or dataUrl',
-      );
-    }
-    content.add({
-      'type': 'input_audio',
-      'input_audio': {
-        'data': audioDataEncoding == 'dataUrl'
-            ? 'data:${audio.mimeType};base64,$base64Audio'
-            : base64Audio,
-        if (_optionBool(profile, 'includeAudioFormat', fallback: true))
-          'format': _optionString(
-            profile,
-            'audioFormat',
-            fallback: _audioFormat(audio),
-          ),
-      },
-    });
+    final content = buildChatAudioContent(profile, audio, prompt: prompt);
 
     final messages = <Object?>[];
     if (_optionStringOrNull(profile, 'systemPrompt') case final systemPrompt?) {
@@ -271,25 +252,6 @@ final class ProtocolAsrProvider implements AsrProvider {
       options,
     );
     return _parseTranscription(response, profile);
-  }
-
-  void _validateAudio(AudioSegment audio) {
-    final maxBytes = capabilities.maxAudioBytes;
-    if (maxBytes != null && audio.bytes.length > maxBytes) {
-      throw AiRecognitionException(
-        kind: AiRecognitionErrorKind.audioRejected,
-        message: 'The audio segment exceeds the provider byte limit',
-        providerId: profile.id,
-      );
-    }
-    final mimeTypes = capabilities.supportedAudioMimeTypes;
-    if (mimeTypes.isNotEmpty && !mimeTypes.contains(audio.mimeType)) {
-      throw AiRecognitionException(
-        kind: AiRecognitionErrorKind.audioRejected,
-        message: 'The provider does not support ${audio.mimeType}',
-        providerId: profile.id,
-      );
-    }
   }
 
   AiRecognitionException _invalidConfiguration(
@@ -456,6 +418,185 @@ final class ProtocolFieldExtractionProvider implements FieldExtractionProvider {
   void close() => _transport.close();
 }
 
+/// 一次调用把音频变成「转写 + 字段」。设计的模式 A 用它。
+final class ProtocolAudioFieldExtractionProvider
+    implements AudioFieldExtractionProvider {
+  ProtocolAudioFieldExtractionProvider({
+    required this.profile,
+    http.Client? httpClient,
+    Duration timeout = const Duration(seconds: 60),
+  }) : _transport = AiHttpTransport(
+          profile: profile,
+          httpClient: httpClient,
+          timeout: timeout,
+        ) {
+    if (profile.kind != AiProviderKind.audioFieldExtraction) {
+      throw ArgumentError.value(
+        profile.kind,
+        'profile.kind',
+        'must be audioFieldExtraction',
+      );
+    }
+    if (!_supportedProtocols.contains(profile.protocol)) {
+      throw AiRecognitionException(
+        kind: AiRecognitionErrorKind.unsupportedProtocol,
+        message:
+            '${profile.protocol.name} cannot carry audio for field extraction',
+        providerId: profile.id,
+      );
+    }
+  }
+
+  static const _supportedProtocols = {
+    AiProtocol.openAiChatCompletionsAudio,
+    AiProtocol.jsonHttp,
+  };
+
+  @override
+  final AiProviderProfile profile;
+  final AiHttpTransport _transport;
+
+  @override
+  AiProviderCapabilities get capabilities => profile.capabilities;
+
+  @override
+  Future<AiRecognitionResult> extractFieldsFromAudio(
+    AudioSegment audio, {
+    String? instructions,
+    AiRequestOptions options = const AiRequestOptions(),
+  }) async {
+    _validateAudio(profile, audio);
+    try {
+      final response = switch (profile.protocol) {
+        AiProtocol.openAiChatCompletionsAudio => _recordChatAudio(
+            audio,
+            instructions: instructions,
+            options: options,
+          ),
+        AiProtocol.jsonHttp => _recordJson(
+            audio,
+            instructions: instructions,
+            options: options,
+          ),
+        AiProtocol.openAiAudioTranscriptions ||
+        AiProtocol.openAiChatCompletions =>
+          throw AiRecognitionException(
+            kind: AiRecognitionErrorKind.unsupportedProtocol,
+            message:
+                '${profile.protocol.name} cannot carry audio for field extraction',
+            providerId: profile.id,
+          ),
+      };
+      return await response;
+    } on AiRecognitionException {
+      rethrow;
+    } on FormatException catch (error) {
+      throw AiRecognitionException(
+        kind: AiRecognitionErrorKind.invalidConfiguration,
+        message: error.message,
+        providerId: profile.id,
+        cause: error,
+      );
+    } on ArgumentError catch (error) {
+      throw AiRecognitionException(
+        kind: AiRecognitionErrorKind.invalidConfiguration,
+        message: error.message.toString(),
+        providerId: profile.id,
+        cause: error,
+      );
+    }
+  }
+
+  Future<AiRecognitionResult> _recordChatAudio(
+    AudioSegment audio, {
+    required String? instructions,
+    required AiRequestOptions options,
+  }) async {
+    final configuredPrompt = _optionStringOrNull(profile, 'systemPrompt');
+    final instructionText = _nonEmptyOrNull(instructions);
+    final systemPrompt = [
+      if (configuredPrompt != null) configuredPrompt,
+      if (instructionText != null) instructionText,
+    ].join('\n');
+    final messages = <Object?>[];
+    if (systemPrompt.isNotEmpty) {
+      messages.add({'role': 'system', 'content': systemPrompt});
+    }
+    messages.add({
+      'role': 'user',
+      'content': buildChatAudioContent(profile, audio),
+    });
+    final response = await _sendJson(
+      _transport,
+      _openAiEndpoint(profile, const ['v1', 'chat', 'completions']),
+      'POST',
+      <String, Object?>{
+        ..._optionJsonObject(profile, 'body'),
+        'model': profile.model,
+        'messages': messages,
+      },
+      options,
+    );
+    return _parseAudioFieldExtraction(response, profile);
+  }
+
+  Future<AiRecognitionResult> _recordJson(
+    AudioSegment audio, {
+    required String? instructions,
+    required AiRequestOptions options,
+  }) async {
+    final template = profile.requestOptions['requestTemplate'];
+    if (template == null) {
+      throw const FormatException('requestTemplate is required for jsonHttp');
+    }
+    final body = renderAiJsonTemplate(template, {
+      'model': profile.model,
+      'audio': {
+        'base64': base64Encode(audio.bytes),
+        'dataUrl': 'data:${audio.mimeType};base64,${base64Encode(audio.bytes)}',
+        'mimeType': audio.mimeType,
+        'fileName': audio.fileName,
+        'byteLength': audio.bytes.length,
+      },
+      'instructions': _nonEmptyOrNull(instructions),
+    });
+    final response = await _sendJson(
+      _transport,
+      _configuredEndpoint(profile),
+      _optionString(profile, 'method', fallback: 'POST').toUpperCase(),
+      body,
+      options,
+    );
+    return _parseAudioFieldExtraction(response, profile);
+  }
+
+  @override
+  void close() => _transport.close();
+}
+
+/// 校验音频是否满足 profile 声明的能力。
+///
+/// ASR 与音频字段抽取共用，保证能力声明的约束对两条链路一致。
+void _validateAudio(AiProviderProfile profile, AudioSegment audio) {
+  final capabilities = profile.capabilities;
+  final maxBytes = capabilities.maxAudioBytes;
+  if (maxBytes != null && audio.bytes.length > maxBytes) {
+    throw AiRecognitionException(
+      kind: AiRecognitionErrorKind.audioRejected,
+      message: 'The audio segment exceeds the provider byte limit',
+      providerId: profile.id,
+    );
+  }
+  final mimeTypes = capabilities.supportedAudioMimeTypes;
+  if (mimeTypes.isNotEmpty && !mimeTypes.contains(audio.mimeType)) {
+    throw AiRecognitionException(
+      kind: AiRecognitionErrorKind.audioRejected,
+      message: 'The provider does not support ${audio.mimeType}',
+      providerId: profile.id,
+    );
+  }
+}
+
 Future<http.Response> _sendJson(
   AiHttpTransport transport,
   Uri endpoint,
@@ -588,6 +729,125 @@ List<RecognitionCandidate> _parseCandidates(
     }
   }
   return candidates;
+}
+
+/// 解析 `{"transcript": …, "fields": {…}, "uncertain": […]}`。
+///
+/// `fields` 为空或缺失时不产出候选——这是模型在说「这条没有可用信息」，
+/// 与「解析失败」是两件事，后者抛 [AiRecognitionErrorKind.invalidResponse]。
+/// `fields` 存在但不是对象属于契约破损，也抛 [AiRecognitionErrorKind.invalidResponse]，
+/// 绝不静默降级成「空记录」。
+AiRecognitionResult _parseAudioFieldExtraction(
+  http.Response response,
+  AiProviderProfile profile,
+) {
+  try {
+    return _readAudioFieldExtraction(response, profile);
+  } on AiRecognitionException catch (error) {
+    if (error.responseBody != null) rethrow;
+    throw AiRecognitionException(
+      kind: error.kind,
+      message: error.message,
+      providerId: error.providerId ?? profile.id,
+      statusCode: error.statusCode,
+      responseBody: aiResponseSnippet(response.bodyBytes),
+      cause: error,
+    );
+  }
+}
+
+AiRecognitionResult _readAudioFieldExtraction(
+  http.Response response,
+  AiProviderProfile profile,
+) {
+  final decoded = _decodeResponse(response, profile);
+  final defaultPath = profile.protocol == AiProtocol.openAiChatCompletionsAudio
+      ? 'choices[0].message.content'
+      : r'$';
+  final responsePath =
+      _optionString(profile, 'responsePath', fallback: defaultPath);
+  var resolved = _readResponsePath(decoded, responsePath, profile);
+  if (resolved is String) {
+    try {
+      resolved = jsonDecode(resolved);
+    } on FormatException catch (error) {
+      throw _invalidResponse(
+        profile,
+        'The audio field extraction response is not JSON',
+        error,
+      );
+    }
+  }
+  if (resolved is! Map) {
+    throw _invalidResponse(
+      profile,
+      'The audio field extraction response is not an object',
+    );
+  }
+
+  final transcript = resolved['transcript'];
+  if (transcript is! String) {
+    throw _invalidResponse(profile, 'The provider returned no transcript');
+  }
+  if (transcript.trim().isEmpty) {
+    throw const AiRecognitionException(
+      kind: AiRecognitionErrorKind.nothingRecognized,
+      message: 'The provider returned an empty transcript',
+    );
+  }
+
+  final rawFields = resolved['fields'];
+  if (rawFields != null && rawFields is! Map) {
+    throw _invalidResponse(profile, 'The fields member is not an object');
+  }
+  final fields = <String, Object?>{};
+  if (rawFields is Map) {
+    for (final entry in rawFields.entries) {
+      if (entry.key is! String) {
+        throw _invalidResponse(profile, 'A field has a non-string key');
+      }
+      final value = entry.value;
+      if (value is! String || value.trim().isEmpty) continue;
+      fields[entry.key as String] = value.trim();
+    }
+  }
+
+  final uncertain = <String>[];
+  final rawUncertain = resolved['uncertain'];
+  if (rawUncertain is List) {
+    for (final value in rawUncertain) {
+      if (value is String && value.trim().isNotEmpty) {
+        uncertain.add(value.trim());
+      }
+    }
+  }
+
+  final transcription = Transcription(
+    text: transcript.trim(),
+    metadata: {
+      'providerId': profile.id,
+      'protocol': profile.protocol.name,
+      'model': profile.model,
+    },
+  );
+
+  return AiRecognitionResult(
+    transcription: transcription,
+    candidates: fields.isEmpty
+        ? const []
+        : [
+            RecognitionCandidate(
+              fields: fields,
+              sourceText: transcription.text,
+              metadata: {
+                'providerId': profile.id,
+                'protocol': profile.protocol.name,
+                'model': profile.model,
+                if (uncertain.isNotEmpty) 'uncertain': uncertain,
+              },
+            ),
+          ],
+  );
 }
 
 Object? _decodeResponse(http.Response response, AiProviderProfile profile) {
@@ -805,4 +1065,46 @@ final class _MultipartBody {
 
   final String boundary;
   final Uint8List bytes;
+}
+
+/// 构造 Chat Completions 的音频消息内容块。
+///
+/// ASR 与音频字段抽取共享此构造，避免两份实现漂移。
+List<Object?> buildChatAudioContent(
+  AiProviderProfile profile,
+  AudioSegment audio, {
+  String? prompt,
+}) {
+  final content = <Object?>[];
+  if (_optionBool(profile, 'includePrompt', fallback: true)) {
+    if (_nonEmptyOrNull(prompt) case final promptText?) {
+      content.add({'type': 'text', 'text': promptText});
+    }
+  }
+  final base64Audio = base64Encode(audio.bytes);
+  final audioDataEncoding = _optionString(
+    profile,
+    'audioDataEncoding',
+    fallback: 'base64',
+  );
+  if (audioDataEncoding != 'base64' && audioDataEncoding != 'dataUrl') {
+    throw const FormatException(
+      'audioDataEncoding must be base64 or dataUrl',
+    );
+  }
+  content.add({
+    'type': 'input_audio',
+    'input_audio': {
+      'data': audioDataEncoding == 'dataUrl'
+          ? 'data:${audio.mimeType};base64,$base64Audio'
+          : base64Audio,
+      if (_optionBool(profile, 'includeAudioFormat', fallback: true))
+        'format': _optionString(
+          profile,
+          'audioFormat',
+          fallback: _audioFormat(audio),
+        ),
+    },
+  });
+  return content;
 }

@@ -23,6 +23,11 @@
   "shareEditLogs": "允许新增、修改记录",
   "shareDeleteLogs": "另外允许删除记录",
   "sharePermissionHint": "删除整个会话、结束会话和转授权仍由所有者控制；已结束的会话只能查看。",
+  "shareDictionary": "共享词库",
+  "shareDictionaryHint": "对方只能在这些共享会话里用你的词库联想，以及一键复用设备、天线、QTH、功率和高度。不能改你的词库，也不会写入对方的词库或数据库。",
+  "shareDictionaryBadge": "词库",
+  "sharedDictionarySource": "来自 {username}",
+  "@sharedDictionarySource": {"placeholders":{"username":{"type":"String"}}},
   "shareRecipientHint": "选择好友，或输入同一服务器上的用户名",
   "shareSend": "发送共享邀请",
   "shareManage": "已发出的共享",
@@ -2162,15 +2167,33 @@
   "aiSettingsDescription": "配置可选的语音识别与字段提取服务。接口、模型与鉴权均由本机独立设置。",
   "aiSettingsOptionalTitle": "可选且默认关闭",
   "aiSettingsOptionalMessage": "音频将直接发送到你配置的服务，不经过 Callsign Roll Log 协作服务器。识别结果只作为候选，不会自动覆盖书记员正在编辑的内容。",
+  "aiExperimentalTitle": "实验性功能",
+  "aiExperimentalNotice": "还没做完。现在可以试用，界面和行为以后还会改。",
   "aiRecognitionEnabled": "启用 AI 辅助识别",
   "aiRecognitionEnabledHint": "启用后可从点名工作台调用当前语音识别配置。",
   "aiLocalReferenceContext": "结合本地词库与近期记录",
   "aiLocalReferenceContextHint": "默认开启。仅把与当前转写相近的少量词条和命中呼号的近期字段发送给文字模型，用于纠正呼号、设备、天线和 QTH；不会上传完整数据库。",
   "aiRecognitionNeedsAsr": "请先添加并选择语音识别配置。",
+  "aiRecognitionNeedsAnyProfile": "请先添加并选择语音识别或多模态配置。",
+  "aiRecognitionModeSpeech": "语音识别",
+  "aiRecognitionModeAudio": "多模态",
+  "aiRecognitionEnabledAudioHint": "启用后可从点名工作台一次调用识别录音。",
+  "aiRecognitionNeedsAudioProfile": "请先添加并选择多模态配置。",
+  "aiUnknownFailure": "操作失败，请稍后重试",
   "aiAsrStageTitle": "语音识别（ASR）",
   "aiAsrStageDescription": "把音频转换为原始文本，三类接口格式可同时保存并随时切换。",
   "aiExtractionStageTitle": "字段提取（可选）",
   "aiExtractionStageDescription": "把转写文本整理为呼号、RST、QTH 等候选字段；不配置时保留原始转写。",
+  "aiStageAudioFieldExtractionTitle": "多模态识别",
+  "aiStageAudioFieldExtractionHint": "一次调用直接从录音得到字段，不需要单独配置语音识别",
+  "aiPresetBailianAudio": "阿里云百炼",
+  "aiPresetBailianAudioHint": "推荐。按量计费，音频极便宜",
+  "aiPresetSiliconFlowAudio": "硅基流动",
+  "aiPresetSiliconFlowAudioHint": "便于横向对比开源音频模型",
+  "aiPresetCustom": "自定义",
+  "aiPresetCustomHint": "手工填写端点与模型",
+  "aiPreset": "服务商",
+  "aiPresetApplied": "已按预设填好，只需填 API 密钥",
   "aiSupportedProtocols": "支持的接口格式",
   "aiActiveProfile": "当前配置",
   "aiNoProfileConfigured": "尚未添加配置",
@@ -2393,5 +2416,32 @@
   "aiDictionaryMergeWarning": "合并会从词库隐藏源词条，默认不勾选；不会改写历史记录。",
   "aiDictionaryApplySelected": "应用所选建议",
   "fieldFormatSuggestionLabel": "格式候选",
-  "logTableHorizontalScrollHint": "Shift + 滚轮横向滚动"
+  "logTableHorizontalScrollHint": "Shift + 滚轮横向滚动",
+  "serverScanButton": "扫一扫",
+  "serverScanImageButton": "识别二维码图片",
+  "serverScanTitle": "扫描服务器二维码",
+  "serverScanHint": "识别到有效地址后会请你确认。确认后才连接，不会登录，也不会上传相机画面或图片。",
+  "serverScanCameraUnavailable": "无法使用相机。请检查相机权限；网页版需使用 HTTPS。你也可以返回粘贴连接地址。",
+  "serverScanInvalid": "这不是有效的服务器连接地址。请扫描服务器“连接这台服务器”页面的二维码。",
+  "serverScanImageInvalid": "图片里没有有效的服务器连接地址。",
+  "serverScanPickImage": "从图片识别",
+  "serverScanTorch": "手电筒",
+  "serverScanSwitchCamera": "切换摄像头",
+  "serverScanConfirmTitle": "连接到这台服务器？",
+  "serverScanConfirmCheck": "将检查 {address}。不会登录，也不会上传相机画面或图片。",
+  "@serverScanConfirmCheck": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "serverScanConfirmSwitch": "将连接到 {address}。当前账号会退出，原登录凭据不会发到新地址；本机记录保留。",
+  "@serverScanConfirmSwitch": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  }
 }

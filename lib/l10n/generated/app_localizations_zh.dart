@@ -79,6 +79,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sharePermissionHint => '删除整个会话、结束会话和转授权仍由所有者控制；已结束的会话只能查看。';
 
   @override
+  String get shareDictionary => '共享词库';
+
+  @override
+  String get shareDictionaryHint =>
+      '对方只能在这些共享会话里用你的词库联想，以及一键复用设备、天线、QTH、功率和高度。不能改你的词库，也不会写入对方的词库或数据库。';
+
+  @override
+  String get shareDictionaryBadge => '词库';
+
+  @override
+  String sharedDictionarySource(String username) {
+    return '来自 $username';
+  }
+
+  @override
   String get shareRecipientHint => '选择好友，或输入同一服务器上的用户名';
 
   @override
@@ -3285,6 +3300,12 @@ class AppLocalizationsZh extends AppLocalizations {
       '音频将直接发送到你配置的服务，不经过 Callsign Roll Log 协作服务器。识别结果只作为候选，不会自动覆盖书记员正在编辑的内容。';
 
   @override
+  String get aiExperimentalTitle => '实验性功能';
+
+  @override
+  String get aiExperimentalNotice => '还没做完。现在可以试用，界面和行为以后还会改。';
+
+  @override
   String get aiRecognitionEnabled => '启用 AI 辅助识别';
 
   @override
@@ -3301,6 +3322,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiRecognitionNeedsAsr => '请先添加并选择语音识别配置。';
 
   @override
+  String get aiRecognitionNeedsAnyProfile => '请先添加并选择语音识别或多模态配置。';
+
+  @override
+  String get aiRecognitionModeSpeech => '语音识别';
+
+  @override
+  String get aiRecognitionModeAudio => '多模态';
+
+  @override
+  String get aiRecognitionEnabledAudioHint => '启用后可从点名工作台一次调用识别录音。';
+
+  @override
+  String get aiRecognitionNeedsAudioProfile => '请先添加并选择多模态配置。';
+
+  @override
+  String get aiUnknownFailure => '操作失败，请稍后重试';
+
+  @override
   String get aiAsrStageTitle => '语音识别（ASR）';
 
   @override
@@ -3312,6 +3351,36 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get aiExtractionStageDescription =>
       '把转写文本整理为呼号、RST、QTH 等候选字段；不配置时保留原始转写。';
+
+  @override
+  String get aiStageAudioFieldExtractionTitle => '多模态识别';
+
+  @override
+  String get aiStageAudioFieldExtractionHint => '一次调用直接从录音得到字段，不需要单独配置语音识别';
+
+  @override
+  String get aiPresetBailianAudio => '阿里云百炼';
+
+  @override
+  String get aiPresetBailianAudioHint => '推荐。按量计费，音频极便宜';
+
+  @override
+  String get aiPresetSiliconFlowAudio => '硅基流动';
+
+  @override
+  String get aiPresetSiliconFlowAudioHint => '便于横向对比开源音频模型';
+
+  @override
+  String get aiPresetCustom => '自定义';
+
+  @override
+  String get aiPresetCustomHint => '手工填写端点与模型';
+
+  @override
+  String get aiPreset => '服务商';
+
+  @override
+  String get aiPresetApplied => '已按预设填好，只需填 API 密钥';
 
   @override
   String get aiSupportedProtocols => '支持的接口格式';
@@ -3691,11 +3760,70 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get logTableHorizontalScrollHint => 'Shift + 滚轮横向滚动';
+
+  @override
+  String get serverScanButton => '扫一扫';
+
+  @override
+  String get serverScanImageButton => '识别二维码图片';
+
+  @override
+  String get serverScanTitle => '扫描服务器二维码';
+
+  @override
+  String get serverScanHint => '识别到有效地址后会请你确认。确认后才连接，不会登录，也不会上传相机画面或图片。';
+
+  @override
+  String get serverScanCameraUnavailable =>
+      '无法使用相机。请检查相机权限；网页版需使用 HTTPS。你也可以返回粘贴连接地址。';
+
+  @override
+  String get serverScanInvalid => '这不是有效的服务器连接地址。请扫描服务器“连接这台服务器”页面的二维码。';
+
+  @override
+  String get serverScanImageInvalid => '图片里没有有效的服务器连接地址。';
+
+  @override
+  String get serverScanPickImage => '从图片识别';
+
+  @override
+  String get serverScanTorch => '手电筒';
+
+  @override
+  String get serverScanSwitchCamera => '切换摄像头';
+
+  @override
+  String get serverScanConfirmTitle => '连接到这台服务器？';
+
+  @override
+  String serverScanConfirmCheck(String address) {
+    return '将检查 $address。不会登录，也不会上传相机画面或图片。';
+  }
+
+  @override
+  String serverScanConfirmSwitch(String address) {
+    return '将连接到 $address。当前账号会退出，原登录凭据不会发到新地址；本机记录保留。';
+  }
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
 class AppLocalizationsZhCn extends AppLocalizationsZh {
   AppLocalizationsZhCn() : super('zh_CN');
+
+  @override
+  String get shareDictionary => '共享词库';
+
+  @override
+  String get shareDictionaryHint =>
+      '对方只能在这些共享会话里用你的词库联想，以及一键复用设备、天线、QTH、功率和高度。不能改你的词库，也不会写入对方的词库或数据库。';
+
+  @override
+  String get shareDictionaryBadge => '词库';
+
+  @override
+  String sharedDictionarySource(String username) {
+    return '来自 $username';
+  }
 
   @override
   String get collaborationTechnicalDetails => '连接与诊断详情';
@@ -5100,6 +5228,12 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
       '音频将直接发送到你配置的服务，不经过 Callsign Roll Log 协作服务器。识别结果只作为候选，不会自动覆盖书记员正在编辑的内容。';
 
   @override
+  String get aiExperimentalTitle => '实验性功能';
+
+  @override
+  String get aiExperimentalNotice => '还没做完。现在可以试用，界面和行为以后还会改。';
+
+  @override
   String get aiRecognitionEnabled => '启用 AI 辅助识别';
 
   @override
@@ -5116,6 +5250,24 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get aiRecognitionNeedsAsr => '请先添加并选择语音识别配置。';
 
   @override
+  String get aiRecognitionNeedsAnyProfile => '请先添加并选择语音识别或多模态配置。';
+
+  @override
+  String get aiRecognitionModeSpeech => '语音识别';
+
+  @override
+  String get aiRecognitionModeAudio => '多模态';
+
+  @override
+  String get aiRecognitionEnabledAudioHint => '启用后可从点名工作台一次调用识别录音。';
+
+  @override
+  String get aiRecognitionNeedsAudioProfile => '请先添加并选择多模态配置。';
+
+  @override
+  String get aiUnknownFailure => '操作失败，请稍后重试';
+
+  @override
   String get aiAsrStageTitle => '语音识别（ASR）';
 
   @override
@@ -5127,6 +5279,36 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   @override
   String get aiExtractionStageDescription =>
       '把转写文本整理为呼号、RST、QTH 等候选字段；不配置时保留原始转写。';
+
+  @override
+  String get aiStageAudioFieldExtractionTitle => '多模态识别';
+
+  @override
+  String get aiStageAudioFieldExtractionHint => '一次调用直接从录音得到字段，不需要单独配置语音识别';
+
+  @override
+  String get aiPresetBailianAudio => '阿里云百炼';
+
+  @override
+  String get aiPresetBailianAudioHint => '推荐。按量计费，音频极便宜';
+
+  @override
+  String get aiPresetSiliconFlowAudio => '硅基流动';
+
+  @override
+  String get aiPresetSiliconFlowAudioHint => '便于横向对比开源音频模型';
+
+  @override
+  String get aiPresetCustom => '自定义';
+
+  @override
+  String get aiPresetCustomHint => '手工填写端点与模型';
+
+  @override
+  String get aiPreset => '服务商';
+
+  @override
+  String get aiPresetApplied => '已按预设填好，只需填 API 密钥';
 
   @override
   String get aiSupportedProtocols => '支持的接口格式';
@@ -5500,4 +5682,48 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get aiDictionaryApplySelected => '应用所选建议';
+
+  @override
+  String get serverScanButton => '扫一扫';
+
+  @override
+  String get serverScanImageButton => '识别二维码图片';
+
+  @override
+  String get serverScanTitle => '扫描服务器二维码';
+
+  @override
+  String get serverScanHint => '识别到有效地址后会请你确认。确认后才连接，不会登录，也不会上传相机画面或图片。';
+
+  @override
+  String get serverScanCameraUnavailable =>
+      '无法使用相机。请检查相机权限；网页版需使用 HTTPS。你也可以返回粘贴连接地址。';
+
+  @override
+  String get serverScanInvalid => '这不是有效的服务器连接地址。请扫描服务器“连接这台服务器”页面的二维码。';
+
+  @override
+  String get serverScanImageInvalid => '图片里没有有效的服务器连接地址。';
+
+  @override
+  String get serverScanPickImage => '从图片识别';
+
+  @override
+  String get serverScanTorch => '手电筒';
+
+  @override
+  String get serverScanSwitchCamera => '切换摄像头';
+
+  @override
+  String get serverScanConfirmTitle => '连接到这台服务器？';
+
+  @override
+  String serverScanConfirmCheck(String address) {
+    return '将检查 $address。不会登录，也不会上传相机画面或图片。';
+  }
+
+  @override
+  String serverScanConfirmSwitch(String address) {
+    return '将连接到 $address。当前账号会退出，原登录凭据不会发到新地址；本机记录保留。';
+  }
 }

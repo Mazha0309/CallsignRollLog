@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使用手册 · CRL Callsign Roll Log</title>
+<meta name="description" content="Callsign Roll Log 使用手册目录。注册、登录、加好友、邀请一起记，以及服务器的几种部署、配置和继续开发，各是一页。">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Callsign Roll Log">
+<meta property="og:title" content="使用手册 · CRL Callsign Roll Log">
+<meta property="og:description" content="Callsign Roll Log 使用手册目录。注册、登录、加好友、邀请一起记，以及服务器的几种部署、配置和继续开发，各是一页。">
+<meta property="og:url" content="https://crl.mazha0309.com/docs.html">
+<meta property="og:image" content="https://crl.mazha0309.com/icon.png">
+<meta name="twitter:card" content="summary">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header>
+  <div class="wrap hd">
+    <a class="brand" href="index.html">
+      <img src="icon.png" alt="">
+      <span class="t">CRL <span>Callsign Roll Log</span></span>
+    </a>
+    <nav class="site" id="nav">
+      <a href="index.html#features">功能</a>
+      <a href="index.html#collab">协作</a>
+      <a href="docs.html" aria-current="page">文档</a>
+      <a href="index.html#download">下载</a>
+      <a href="index.html#open">开源</a>
+    </nav>
+    <button class="ic" id="hamb" aria-label="菜单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <button class="ic" id="theme" aria-label="深浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path id="tg" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<main>
+<div class="frame">
+<aside class="rail">
+<button class="rail-toggle" type="button" aria-expanded="false">手册目录</button>
+<nav class="sidenav" aria-label="手册分页">
+<a class="overview" href="docs.html" aria-current="page">概述</a>
+<p>使用</p>
+<a href="docs/register.html">注册账号</a>
+<a href="docs/login.html">登录</a>
+<a href="docs/friends.html">加好友</a>
+<a href="docs/invite.html">邀请别人一起记</a>
+<a href="docs/invite-code.html">用邀请码加入</a>
+<a href="docs/apply.html">申请加入一场</a>
+<a href="docs/local.html">自己记一场</a>
+<a href="docs/export.html">导出、词库和备份</a>
+<a href="docs/cloud.html">换一台设备</a>
+<a href="docs/share.html">把已有会话给另一个账号</a>
+<a href="docs/public.html">发公开页</a>
+<a href="docs/files.html">数据在这台设备的哪里</a>
+<a href="docs/install.html">安装客户端</a>
+<p>部署</p>
+<a href="docs/deploy.html">开始之前</a>
+<a href="docs/deploy-compose.html">Docker Compose 一键</a>
+<a href="docs/deploy-docker.html">已经克隆好的 Docker</a>
+<a href="docs/deploy-node.html">原生 Node.js 一键</a>
+<a href="docs/deploy-run.html">直接运行</a>
+<a href="docs/admin.html">第一个管理员</a>
+<a href="docs/web.html">网页客户端</a>
+<a href="docs/update.html">更新已有服务器</a>
+<a href="docs/https.html">前面加 HTTPS</a>
+<p>配置</p>
+<a href="docs/config.html">配置</a>
+<p>继续开发</p>
+<a href="docs/dev.html">继续开发</a>
+</nav></aside>
+<article class="wrap doc contents">
+  <h1>使用手册</h1>
+<p class="lead">左侧为目录，右侧为当前页说明。按钮名称与软件界面一致。仅在本机记录时不需要账号。共同记录时，双方须在<strong>同一台</strong>服务器上分别注册。账号不能跨服务器使用。</p>
+  <h2>四个页面</h2>
+  <p>宽屏显示在左侧，窄屏显示在底部或抽屉中：</p>
+  <ul>
+    <li><strong>点名台</strong>：填写当前记录并查看记录表。没有当前会话时，此页提示先新建会话或加入协作，不能在此注册。</li>
+    <li><strong>会话</strong>：新建、继续和结束会话。登录后在此进入好友与协作。</li>
+    <li><strong>数据</strong>：导出当前会话、管理词库、备份本机数据库。</li>
+    <li><strong>设置</strong>：外观、工作台、主控屏、AI、服务器与账户、应用。注册和登录位于「服务器与账户」。</li>
+  </ul>
+  <div class="callout">
+    <p>未登录时，「会话」页的「同步与协作（可选）」为折叠状态。副标题为「需要多设备同步或与搭档共同记录时，再连接服务器。」展开后提供「设置可选服务器」。登录后该区域展开，并显示「好友与邀请」和「加入协作」。</p>
+  </div>
+  <h2>按任务查找</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>目的</th><th>页面</th><th>区别</th></tr></thead>
+    <tbody>
+      <tr><td>创建账号</td><td>注册账号</td><td>空库的第一位管理员不经注册，见「第一个管理员」</td></tr>
+      <tr><td>使用已有账号</td><td>登录</td><td>扫描二维码不会登录。二维码不含密码</td></tr>
+      <tr><td>建立好友关系</td><td>加好友</td><td>好友关系不开放历史记录</td></tr>
+      <tr><td>两人记录同一会话</td><td>邀请别人一起记</td><td>账号共享和 Live Share 链接都不是加入该会话</td></tr>
+      <tr><td>凭邀请码加入</td><td>用邀请码加入</td><td>邀请码是旧入口，不是公开页链接</td></tr>
+      <tr><td>申请加入好友开放的会话</td><td>申请加入一场</td><td>仅看到标题表示尚未加入</td></tr>
+      <tr><td>仅在本机记录</td><td>自己记一场</td><td>结束记录不会上传，也不会公开</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>服务器是另一套程序。仅在本机记录时不必安装。需要注册、好友、共同记录或公开页时，从左侧「部署」选择一种安装方式，完成后创建第一位管理员，再注册普通账号。</p>
+
+</article>
+</div>
+</main>
+<footer>
+  <div class="wrap foot">
+    <span>CRL · Callsign Roll Log · © 2026 Mazha0309 · BG5CRL · AGPL-3.0</span>
+    <nav>
+      <a href="index.html">首页</a>
+      <a href="index.html#download">下载</a>
+      <a href="https://github.com/Mazha0309/CallsignRollLog">客户端仓库</a>
+      <a href="https://github.com/Mazha0309/CallsignRollLogServer">服务端仓库</a>
+      <a href="https://github.com/Mazha0309/CallsignRollLog/issues">反馈</a>
+    </nav>
+  </div>
+</footer>
+<script>
+(function(){
+  var root=document.documentElement,KEY='crl-theme',saved=null;
+  try{saved=localStorage.getItem(KEY);}catch(e){}
+  root.setAttribute('data-theme',saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+  function tg(){document.getElementById('tg').setAttribute('d',root.getAttribute('data-theme')==='dark'
+    ?'M12 3v2m0 14v2M5.6 5.6l1.4 1.4m10 10 1.4 1.4M3 12h2m14 0h2M5.6 18.4l1.4-1.4m10-10 1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z'
+    :'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z');}
+  tg();
+  document.getElementById('theme').addEventListener('click',function(){
+    var n=root.getAttribute('data-theme')==='dark'?'light':'dark';
+    root.setAttribute('data-theme',n);tg();try{localStorage.setItem(KEY,n);}catch(e){}
+  });
+  var nav=document.getElementById('nav');
+  document.getElementById('hamb').addEventListener('click',function(){nav.classList.toggle('open');});
+  nav.addEventListener('click',function(e){if(e.target.tagName==='A')nav.classList.remove('open');});
+
+  var toggle=document.querySelector('.rail-toggle');
+  if(toggle) toggle.addEventListener('click',function(){
+    var rail=toggle.closest('.rail');
+    var open=rail.classList.toggle('open');
+    toggle.setAttribute('aria-expanded',open?'true':'false');
+  });
+  var cur=document.querySelector('.sidenav a[aria-current=page]');
+  if(cur){
+    var rail=cur.closest('.rail');
+    if(rail && matchMedia('(min-width:861px)').matches) rail.scrollTop=Math.max(0,cur.offsetTop-rail.clientHeight/3);
+  }
+})();
+</script>
+</body>
+</html>

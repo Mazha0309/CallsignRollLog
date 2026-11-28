@@ -29,6 +29,57 @@ void main() {
     expect(provider.enabled, true);
   });
 
+  test('a multimodal profile is enough to keep recognition enabled', () async {
+    final values = _MemorySecureValues();
+    final provider = _provider(values);
+    await provider.initialized;
+    await provider.upsertProfile(_audioExtractionProfile());
+    await provider.setActiveAudioFieldExtractionProfile('multimodal');
+
+    await provider.setEnabled(true);
+    expect(provider.enabled, true);
+
+    final restarted = _provider(values);
+    await restarted.initialized;
+    expect(restarted.enabled, true);
+    expect(restarted.activeAudioFieldExtractionProfileId, 'multimodal');
+  });
+
+  test('recognition mode keeps both profiles and uses only the selected one',
+      () async {
+    final provider = _provider();
+    await provider.initialized;
+    await provider.upsertProfile(_asrProfile());
+    await provider.upsertProfile(_audioExtractionProfile());
+    await provider.setActiveAsrProfile('asr');
+    await provider.setActiveAudioFieldExtractionProfile('multimodal');
+    await provider.setEnabled(true);
+
+    expect(provider.recognitionMode, AiRecognitionMode.audio);
+    expect(provider.activeRecognitionProfile?.id, 'multimodal');
+
+    await provider.setRecognitionMode(AiRecognitionMode.speech);
+    expect(provider.enabled, true);
+    expect(provider.activeRecognitionProfile?.id, 'asr');
+    expect(provider.activeAsrProfileId, 'asr');
+    expect(provider.activeAudioFieldExtractionProfileId, 'multimodal');
+
+    final restarted = _provider();
+    await restarted.initialized;
+    expect(restarted.recognitionMode, AiRecognitionMode.speech);
+    expect(restarted.activeAudioFieldExtractionProfileId, 'multimodal');
+    expect(restarted.activeAsrProfileId, 'asr');
+
+    await restarted.setRecognitionMode(AiRecognitionMode.audio);
+    await restarted.setActiveAudioFieldExtractionProfile(null);
+    expect(restarted.enabled, false);
+    expect(restarted.activeAsrProfileId, 'asr');
+    await expectLater(
+      restarted.setEnabled(true),
+      throwsA(isA<StateError>()),
+    );
+  });
+
   test('persists the local reference context preference', () async {
     final provider = _provider();
     await provider.initialized;
@@ -321,6 +372,107 @@ void main() {
     await restarted.removeProfile('extractor');
     expect(await restarted.hasTextAssistantCredential(), true);
   });
+
+  test('the multimodal kind has its own active slot', () async {
+    final values = _MemorySecureValues();
+    final provider = _provider(values);
+    await provider.initialized;
+    await provider.upsertProfile(_asrProfile());
+    await provider.upsertProfile(_audioExtractionProfile());
+
+    expect(
+      provider.audioFieldExtractionProfiles.map((profile) => profile.id),
+      ['multimodal'],
+    );
+
+    await provider.setActiveAudioFieldExtractionProfile('multimodal');
+    expect(provider.activeAudioFieldExtractionProfileId, 'multimodal');
+    expect(provider.activeAudioFieldExtractionProfile?.id, 'multimodal');
+
+    final restarted = _provider(values);
+    await restarted.initialized;
+    expect(restarted.activeAudioFieldExtractionProfileId, 'multimodal');
+    expect(restarted.activeAudioFieldExtractionProfile?.id, 'multimodal');
+
+    await restarted.setActiveAudioFieldExtractionProfile(null);
+    expect(restarted.activeAudioFieldExtractionProfile, isNull);
+  });
+
+  test('the multimodal active slot rejects another kind', () async {
+    final provider = _provider();
+    await provider.initialized;
+    await provider.upsertProfile(_asrProfile());
+
+    await expectLater(
+      provider.setActiveAudioFieldExtractionProfile('asr'),
+      throwsStateError,
+    );
+  });
+
+  test('removing the active multimodal profile clears its slot', () async {
+    final provider = _provider();
+    await provider.initialized;
+    await provider.upsertProfile(_audioExtractionProfile());
+    await provider.setActiveAudioFieldExtractionProfile('multimodal');
+    expect(provider.activeAudioFieldExtractionProfile, isNotNull);
+
+    await provider.removeProfile('multimodal');
+
+    expect(provider.activeAudioFieldExtractionProfileId, isNull);
+    expect(provider.activeAudioFieldExtractionProfile, isNull);
+  });
+
+  test('changing a profile away from the multimodal kind clears its slot',
+      () async {
+    final provider = _provider();
+    await provider.initialized;
+    await provider.upsertProfile(_audioExtractionProfile());
+    await provider.setActiveAudioFieldExtractionProfile('multimodal');
+
+    // Same id and credential destination, but the kind no longer matches the
+    // slot this id was selected for.
+    await provider.upsertProfile(
+      AiProviderProfile(
+        id: 'multimodal',
+        name: 'Now speech',
+        kind: AiProviderKind.speechRecognition,
+        protocol: AiProtocol.openAiChatCompletionsAudio,
+        baseUrl: Uri.parse('https://audio.example/v1'),
+        model: 'audio-model',
+        credentialId: 'multimodal-secret',
+      ),
+    );
+
+    expect(provider.activeAudioFieldExtractionProfileId, isNull);
+    expect(provider.activeAudioFieldExtractionProfile, isNull);
+  });
+
+  test('importing profiles clears the multimodal active slot', () async {
+    final provider = _provider();
+    await provider.initialized;
+    await provider.upsertProfile(_audioExtractionProfile());
+    await provider.setActiveAudioFieldExtractionProfile('multimodal');
+
+    await provider.importProfiles(jsonEncode({
+      'schemaVersion': 1,
+      'profiles': <Object?>[],
+    }));
+
+    expect(provider.activeAudioFieldExtractionProfileId, isNull);
+    expect(provider.activeAudioFieldExtractionProfile, isNull);
+  });
+
+  test('reset clears the multimodal active slot', () async {
+    final provider = _provider();
+    await provider.initialized;
+    await provider.upsertProfile(_audioExtractionProfile());
+    await provider.setActiveAudioFieldExtractionProfile('multimodal');
+
+    await provider.reset();
+
+    expect(provider.activeAudioFieldExtractionProfileId, isNull);
+    expect(provider.activeAudioFieldExtractionProfile, isNull);
+  });
 }
 
 AiRecognitionSettingsProvider _provider([_MemorySecureValues? values]) =>
@@ -353,6 +505,19 @@ AiProviderProfile _extractorProfile() => AiProviderProfile(
       credentialId: 'extractor-secret',
       capabilities: const AiProviderCapabilities(
         supportsFieldExtraction: true,
+      ),
+    );
+
+AiProviderProfile _audioExtractionProfile() => AiProviderProfile(
+      id: 'multimodal',
+      name: 'Multimodal',
+      kind: AiProviderKind.audioFieldExtraction,
+      protocol: AiProtocol.openAiChatCompletionsAudio,
+      baseUrl: Uri.parse('https://audio.example/v1'),
+      model: 'audio-model',
+      credentialId: 'multimodal-secret',
+      capabilities: const AiProviderCapabilities(
+        supportsAudioFieldExtraction: true,
       ),
     );
 
