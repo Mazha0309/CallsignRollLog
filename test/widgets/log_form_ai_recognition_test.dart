@@ -161,6 +161,44 @@ void main() {
     expect(_fieldController(tester, 'Callsign').text, 'BG5CRL');
   });
 
+  testWidgets('history fills the review before the AI candidate overrides it',
+      (tester) async {
+    final aiSettings = AiRecognitionSettingsProvider();
+    addTearDown(aiSettings.dispose);
+    await aiSettings.initialized;
+    await _enableAi(aiSettings);
+    final recorder = _FakeAiAudioRecorder();
+
+    await tester.pumpWidget(
+      _TestApp(
+        aiSettings: aiSettings,
+        recorder: recorder,
+        historyFieldsFor: (callsign) async => const {
+          'device': 'HISTORY DEVICE',
+          'qth': 'HISTORY QTH',
+        },
+        executor: (_, __, ___) async => AiRecognitionResult(
+          transcription: Transcription(text: 'BG5CRL'),
+          candidates: [
+            RecognitionCandidate(
+              fields: const {
+                'callsign': 'BG5CRL',
+                'qth': 'AI QTH',
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    await _recordAndStop(tester);
+
+    expect(find.byKey(const Key('ai-review-field-device')), findsOneWidget);
+    expect(find.textContaining('HISTORY DEVICE'), findsOneWidget);
+    expect(find.textContaining('AI QTH'), findsOneWidget);
+    expect(find.textContaining('HISTORY QTH'), findsNothing);
+  });
+
   testWidgets('field changes while recognition runs make suggestions stale',
       (tester) async {
     final aiSettings = AiRecognitionSettingsProvider();
@@ -909,6 +947,7 @@ class _TestApp extends StatelessWidget {
     this.inlineTextSuggestionExecutor,
     this.collaboration,
     this.dictionary,
+    this.historyFieldsFor,
   });
 
   final AiRecognitionSettingsProvider aiSettings;
@@ -920,6 +959,7 @@ class _TestApp extends StatelessWidget {
   final InlineTextSuggestionExecutor? inlineTextSuggestionExecutor;
   final CollaborationProvider? collaboration;
   final DictionaryProvider? dictionary;
+  final Future<Map<String, String>> Function(String callsign)? historyFieldsFor;
 
   @override
   Widget build(BuildContext context) => MultiProvider(
@@ -959,6 +999,8 @@ class _TestApp extends StatelessWidget {
                 aiTranscriptionExecutor: transcriptionExecutor,
                 aiFieldExtractionExecutor: fieldExtractionExecutor,
                 inlineTextSuggestionExecutor: inlineTextSuggestionExecutor,
+                aiHistoryFieldsFor:
+                    historyFieldsFor ?? (_) async => const <String, String>{},
               ),
             ),
           ),

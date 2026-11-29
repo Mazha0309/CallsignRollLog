@@ -34,6 +34,7 @@ import 'package:openlogtool/widgets/autocomplete_options_list.dart';
 import 'package:openlogtool/widgets/callsign_history_field.dart';
 import 'package:openlogtool/widgets/scroll_safe_unfocus.dart';
 import 'package:openlogtool/src/bridge/models/log_entry.dart' as bridge;
+import 'package:openlogtool/src/bridge/rust_api.dart';
 
 /// 日志表单组件
 /// 用于添加和编辑点名记录
@@ -49,6 +50,7 @@ class LogForm extends StatefulWidget {
     this.aiTranscriptionExecutor,
     this.aiFieldExtractionExecutor,
     this.inlineTextSuggestionExecutor,
+    this.aiHistoryFieldsFor,
   });
 
   final bool readOnly;
@@ -60,6 +62,7 @@ class LogForm extends StatefulWidget {
   final AiTranscriptionExecutor? aiTranscriptionExecutor;
   final AiFieldExtractionExecutor? aiFieldExtractionExecutor;
   final InlineTextSuggestionExecutor? inlineTextSuggestionExecutor;
+  final AiHistoryFieldsResolver? aiHistoryFieldsFor;
 
   @override
   State<LogForm> createState() => _LogFormState();
@@ -1711,6 +1714,8 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
                     recentLogs: context.read<LogProvider>().logs,
                   )
               : null,
+          historyFieldsFor:
+              widget.aiHistoryFieldsFor ?? _historyFieldsForCallsign,
         );
 
     Widget buildAiFloatingWindow(double width, Offset position) => Material(
@@ -2251,6 +2256,24 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
       },
       child: content,
     );
+  }
+
+  Future<Map<String, String>> _historyFieldsForCallsign(
+    String callsign,
+  ) async {
+    final rows = await RustApi.getRecentByCallsign(
+      callsign: callsign,
+      limit: 1,
+    );
+    if (rows.isEmpty) return const {};
+    final record = rows.first;
+    return {
+      if (record.device?.isNotEmpty ?? false) 'device': record.device!,
+      if (record.antenna?.isNotEmpty ?? false) 'antenna': record.antenna!,
+      if (record.qth?.isNotEmpty ?? false) 'qth': record.qth!,
+      if (record.power?.isNotEmpty ?? false) 'power': record.power!,
+      if (record.height?.isNotEmpty ?? false) 'height': record.height!,
+    };
   }
 
   Widget _buildMaterialTextField({

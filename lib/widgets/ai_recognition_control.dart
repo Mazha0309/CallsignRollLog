@@ -24,6 +24,9 @@ typedef AiCandidateFieldsApplier = Future<void> Function(
   AiDraftSnapshot expectedSnapshot,
 );
 typedef AiReferenceContextBuilder = String? Function(String transcript);
+typedef AiHistoryFieldsResolver = Future<Map<String, String>> Function(
+  String callsign,
+);
 
 enum _AiControlStage { idle, recording, recognizing }
 
@@ -46,6 +49,7 @@ class AiRecognitionControl extends StatefulWidget {
     this.transcriptionExecutor = AiRecognitionRuntime.transcribe,
     this.fieldExtractionExecutor = AiRecognitionRuntime.extractFields,
     this.referenceContextBuilder,
+    this.historyFieldsFor,
   });
 
   /// Changes when the visible record is saved or cleared. Recording stays up;
@@ -64,6 +68,7 @@ class AiRecognitionControl extends StatefulWidget {
   final AiTranscriptionExecutor transcriptionExecutor;
   final AiFieldExtractionExecutor fieldExtractionExecutor;
   final AiReferenceContextBuilder? referenceContextBuilder;
+  final AiHistoryFieldsResolver? historyFieldsFor;
 
   @override
   State<AiRecognitionControl> createState() => _AiRecognitionControlState();
@@ -83,6 +88,7 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
   final Map<int, AiRecognitionResult> _singleCallResults = {};
   final List<({int sequence, AudioSegment audio})> _retryChunks = [];
   final Map<String, bool> _reviewSelection = {};
+  final Map<String, Map<String, String>> _historyCache = {};
   String? _liveTranscriptionError;
   AiRecognitionResult? _liveStructuredPreview;
   int _elapsedSeconds = 0;
@@ -107,6 +113,7 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
       }
       _elapsedSeconds = 0;
       _reviewSelection.clear();
+      _historyCache.clear();
     }
   }
 
@@ -268,7 +275,9 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
         referenceContext: widget.referenceContextBuilder?.call(text),
       );
       if (!mounted || generation != _captureGeneration) return;
-      final proofread = _proofread(result, locked: _livePreviewFields);
+      final proofread = await _withHistory(
+        _proofread(result, locked: _livePreviewFields),
+      );
       setState(() {
         _liveStructuredPreview = proofread;
         _liveTranscriptionError = null;
@@ -383,7 +392,9 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
         }
       }
       if (!mounted || generation != _captureGeneration) return;
-      final proofread = _proofread(result, locked: _livePreviewFields);
+      final proofread = await _withHistory(
+        _proofread(result, locked: _livePreviewFields),
+      );
       setState(() {
         _stage = _AiControlStage.idle;
         _liveStructuredPreview = proofread;
@@ -527,6 +538,35 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
         locked: locked,
         dictionary: _dictionaryTerms(),
       );
+
+  /// Reuses the latest local record for the recognized callsign as defaults,
+  /// then lets the AI candidate override it. Dictionary normalization already
+  /// happened in [_proofread], so history values keep their recorded spelling.
+  Future<AiRecognitionResult> _withHistory(AiRecognitionResult result) async {
+    final resolver = widget.historyFieldsFor;
+    if (resolver == null || result.candidates.isEmpty) return result;
+    final candidate = result.candidates.first;
+    final rawCallsign = candidate.fields['callsign'];
+    final callsign =
+        rawCallsign is String ? rawCallsign.trim().toUpperCase() : '';
+    if (callsign.isEmpty) return result;
+    Map<String, String> history;
+    try {
+      history = _historyCache[callsign] ??= await resolver(callsign);
+    } catch (_) {
+      return result;
+    }
+    if (history.isEmpty) return result;
+    return AiRecognitionResult(
+      transcription: result.transcription,
+      candidates: [
+        RecognitionCandidate(
+          fields: <String, Object?>{...history, ...candidate.fields},
+          confidence: candidate.confidence,
+        ),
+      ],
+    );
+  }
 
   String get _joinedTranscript => (_liveTranscriptions.entries.toList()
         ..sort((a, b) => a.key.compareTo(b.key)))
