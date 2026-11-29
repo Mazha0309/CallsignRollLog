@@ -560,6 +560,7 @@
     }
   },
   "aiReviewTitle": "Review AI suggestions",
+  "aiMinimizeWindow": "Minimize",
   "aiTranscriptTitle": "Transcript",
   "aiCopyTranscript": "Copy transcript",
   "aiTranscriptCopied": "Transcript copied.",

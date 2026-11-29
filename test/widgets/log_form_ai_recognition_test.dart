@@ -48,15 +48,25 @@ void main() {
     expect(find.byKey(const Key('ai-recognition-control')), findsNothing);
 
     await _enableAi(aiSettings);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('ai-recognition-control')), findsOneWidget);
-    expect(find.byKey(const Key('ai-experimental-notice')), findsOneWidget);
-    expect(find.textContaining('Not finished yet'), findsOneWidget);
+    expect(find.byKey(const Key('ai-open-window')), findsNothing);
+    expect(find.byKey(const Key('ai-experimental-notice')), findsNothing);
     expect(tester.takeException(), isNull);
 
-    await aiSettings.setEnabled(false);
+    await tester.tap(find.byKey(const Key('ai-minimize-window')));
     await tester.pump();
     expect(find.byKey(const Key('ai-recognition-control')), findsNothing);
+    expect(find.byKey(const Key('ai-open-window')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('ai-open-window')));
+    await tester.pump();
+    expect(find.byKey(const Key('ai-recognition-control')), findsOneWidget);
+
+    await aiSettings.setEnabled(false);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ai-recognition-control')), findsNothing);
+    expect(find.byKey(const Key('ai-open-window')), findsNothing);
     expect(recorder.permissionRequests, 0);
     expect(recorder.startCalls, 0);
   });
@@ -94,9 +104,9 @@ void main() {
     await _recordAndStop(tester);
 
     expect(find.text('BG5CRL，信号报告五七，八点。'), findsNothing);
-    expect(find.byKey(const Key('ai-review-panel')), findsNothing);
+    expect(find.byKey(const Key('ai-review-panel')), findsOneWidget);
     expect(find.byKey(const Key('ai-live-transcript')), findsNothing);
-    expect(find.byKey(const Key('ai-live-field-time')), findsNothing);
+    expect(find.byKey(const Key('ai-review-field-time')), findsNothing);
     expect(_fieldController(tester, 'Callsign').text, isEmpty);
     expect(_fieldController(tester, 'RST sent').text, '59');
     expect(_fieldController(tester, 'Time').text, isEmpty);
@@ -140,6 +150,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await _openAiWindow(tester);
 
     await tester.ensureVisible(find.byKey(const Key('ai-start-recording')));
     tester
@@ -162,9 +173,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('ai-review-panel')), findsNothing);
+    expect(find.byKey(const Key('ai-review-panel')), findsOneWidget);
     expect(find.text('The field changed after recording began'), findsNothing);
-    expect(find.byKey(const Key('ai-live-field-callsign')), findsOneWidget);
+    expect(find.byKey(const Key('ai-review-field-callsign')), findsOneWidget);
     expect(_fieldController(tester, 'Callsign').text, 'BA1ABC');
   });
 
@@ -249,6 +260,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await _openAiWindow(tester);
 
     await tester.ensureVisible(find.byKey(const Key('ai-start-recording')));
     await tester.tap(find.byKey(const Key('ai-start-recording')));
@@ -257,7 +269,7 @@ void main() {
     await tester.pump();
 
     expect(_fieldController(tester, 'Callsign').text, isEmpty);
-    expect(find.byKey(const Key('ai-live-field-callsign')), findsOneWidget);
+    expect(find.byKey(const Key('ai-review-field-callsign')), findsOneWidget);
     expect(find.text('BG5EUU，申请上台。'), findsNothing);
     expect(find.byKey(const Key('ai-live-transcript')), findsNothing);
 
@@ -266,9 +278,9 @@ void main() {
     expect(_fieldController(tester, 'Callsign').text, isEmpty);
     expect(_fieldController(tester, 'Radio').text, isEmpty);
     expect(_fieldController(tester, 'QTH').text, isEmpty);
-    expect(find.byKey(const Key('ai-live-field-callsign')), findsOneWidget);
-    expect(find.byKey(const Key('ai-live-field-device')), findsOneWidget);
-    expect(find.byKey(const Key('ai-live-field-qth')), findsOneWidget);
+    expect(find.byKey(const Key('ai-review-field-callsign')), findsOneWidget);
+    expect(find.byKey(const Key('ai-review-field-device')), findsOneWidget);
+    expect(find.byKey(const Key('ai-review-field-qth')), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 100));
     expect(find.byKey(const Key('ai-stop-recording')), findsOneWidget);
@@ -277,10 +289,10 @@ void main() {
     await tester.tap(find.byKey(const Key('ai-stop-recording')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('ai-review-panel')), findsNothing);
+    expect(find.byKey(const Key('ai-review-panel')), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
     expect(_fieldController(tester, 'Callsign').text, isEmpty);
-    expect(find.byKey(const Key('ai-live-field-callsign')), findsOneWidget);
+    expect(find.byKey(const Key('ai-review-field-callsign')), findsOneWidget);
 
     await _tapLiveField(tester, 'callsign');
     expect(_fieldController(tester, 'Callsign').text, 'BG5EUU');
@@ -374,6 +386,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await _openAiWindow(tester);
 
     await tester.ensureVisible(find.byKey(const Key('ai-start-recording')));
     await tester.tap(find.byKey(const Key('ai-start-recording')));
@@ -383,9 +396,9 @@ void main() {
 
     expect(singleCalls, 1);
     expect(twoHopCalls, 0);
-    expect(find.byKey(const Key('ai-review-panel')), findsNothing);
+    expect(find.byKey(const Key('ai-review-panel')), findsOneWidget);
     expect(_fieldController(tester, 'Callsign').text, isEmpty);
-    expect(find.byKey(const Key('ai-live-field-callsign')), findsOneWidget);
+    expect(find.byKey(const Key('ai-review-field-callsign')), findsOneWidget);
   });
 
   testWidgets('speech mode ignores a saved multimodal profile', (tester) async {
@@ -430,6 +443,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await _openAiWindow(tester);
 
     await tester.ensureVisible(find.byKey(const Key('ai-start-recording')));
     await tester.tap(find.byKey(const Key('ai-start-recording')));
@@ -440,7 +454,7 @@ void main() {
     expect(singleCalls, 0);
     expect(twoHopCalls, 1);
     expect(_fieldController(tester, 'Callsign').text, isEmpty);
-    expect(find.byKey(const Key('ai-live-field-callsign')), findsOneWidget);
+    expect(find.byKey(const Key('ai-review-field-callsign')), findsOneWidget);
     expect(find.text('should not run'), findsNothing);
   });
 
@@ -463,6 +477,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await _openAiWindow(tester);
 
     await tester.ensureVisible(find.byKey(const Key('ai-start-recording')));
     await tester.tap(find.byKey(const Key('ai-start-recording')));
@@ -497,6 +512,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await _openAiWindow(tester);
 
     await tester.ensureVisible(find.byKey(const Key('ai-start-recording')));
     await tester.tap(find.byKey(const Key('ai-start-recording')));
@@ -542,6 +558,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await _openAiWindow(tester);
 
     await tester.ensureVisible(find.byKey(const Key('ai-start-recording')));
     await tester.tap(find.byKey(const Key('ai-start-recording')));
@@ -553,9 +570,9 @@ void main() {
     expect(_fieldController(tester, 'QTH').text, isEmpty);
     expect(_fieldController(tester, 'RST sent').text, '59');
     expect(_fieldController(tester, 'RST received').text, '59');
-    expect(find.byKey(const Key('ai-live-field-callsign')), findsOneWidget);
-    expect(find.byKey(const Key('ai-live-field-qth')), findsNothing);
-    expect(find.byKey(const Key('ai-live-field-rstSent')), findsNothing);
+    expect(find.byKey(const Key('ai-review-field-callsign')), findsOneWidget);
+    expect(find.byKey(const Key('ai-review-field-qth')), findsNothing);
+    expect(find.byKey(const Key('ai-review-field-rstSent')), findsNothing);
   });
 
   testWidgets('does not let a later chunk replace a dictionary device',
@@ -609,6 +626,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await _openAiWindow(tester);
 
     await tester.ensureVisible(find.byKey(const Key('ai-start-recording')));
     await tester.tap(find.byKey(const Key('ai-start-recording')));
@@ -616,7 +634,7 @@ void main() {
     await tester.pump(const Duration(seconds: 15));
     await tester.pump();
     expect(_fieldController(tester, 'Radio').text, isEmpty);
-    expect(find.byKey(const Key('ai-live-field-device')), findsOneWidget);
+    expect(find.byKey(const Key('ai-review-field-device')), findsOneWidget);
     expect(find.textContaining('全盛'), findsNothing);
 
     await tester.pump(const Duration(seconds: 15));
@@ -670,6 +688,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await _openAiWindow(tester);
 
     await tester.ensureVisible(find.byKey(const Key('ai-start-recording')));
     await tester.tap(find.byKey(const Key('ai-start-recording')));
@@ -679,9 +698,9 @@ void main() {
     await tester.tap(find.byKey(const Key('ai-stop-recording')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('ai-review-panel')), findsNothing);
+    expect(find.byKey(const Key('ai-review-panel')), findsOneWidget);
     expect(_fieldController(tester, 'Callsign').text, isEmpty);
-    expect(find.byKey(const Key('ai-live-field-callsign')), findsOneWidget);
+    expect(find.byKey(const Key('ai-review-field-callsign')), findsOneWidget);
     expect(find.textContaining('没有听清'), findsNothing);
   });
 
@@ -719,6 +738,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await _openAiWindow(tester);
 
     await tester.ensureVisible(find.byKey(const Key('ai-start-recording')));
     await tester.tap(find.byKey(const Key('ai-start-recording')));
@@ -726,15 +746,19 @@ void main() {
     await tester.pump(const Duration(seconds: 15));
     await tester.pump();
     expect(_fieldController(tester, 'Callsign').text, isEmpty);
-    expect(find.byKey(const Key('ai-live-field-callsign')), findsOneWidget);
+    expect(find.byKey(const Key('ai-review-field-callsign')), findsOneWidget);
     expect(find.textContaining('BG5AAA'), findsOneWidget);
 
+    await tester.tap(find.byKey(const Key('ai-minimize-window')));
+    await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('clear-log-fields')));
     await tester.tap(find.byKey(const Key('clear-log-fields')));
     await tester.pump();
+    await tester.tap(find.byKey(const Key('ai-open-window')));
+    await tester.pump();
 
     expect(_fieldController(tester, 'Callsign').text, isEmpty);
-    expect(find.byKey(const Key('ai-live-field-callsign')), findsNothing);
+    expect(find.byKey(const Key('ai-review-field-callsign')), findsNothing);
     expect(find.byKey(const Key('ai-stop-recording')), findsOneWidget);
     expect(recorder.stopCalls, 0);
     expect(recorder.cancelCalls, 0);
@@ -782,14 +806,48 @@ Future<void> _enableMultimodal(AiRecognitionSettingsProvider settings) async {
   await settings.setEnabled(true);
 }
 
-Future<void> _tapLiveField(WidgetTester tester, String field) async {
-  final chip = find.byKey(Key('ai-live-field-$field'));
-  await tester.ensureVisible(chip);
-  await tester.tap(chip);
+Future<void> _openAiWindow(WidgetTester tester) async {
+  if (find.byKey(const Key('ai-recognition-control')).evaluate().isNotEmpty) {
+    return;
+  }
+  final entry = find.byKey(const Key('ai-open-window'));
+  if (entry.evaluate().isEmpty) return;
+  await tester.ensureVisible(entry);
+  await tester.tap(entry);
   await tester.pumpAndSettle();
 }
 
+Future<void> _applyRecognized(
+  WidgetTester tester, {
+  required Set<String> fields,
+}) async {
+  await _openAiWindow(tester);
+  final tiles = find.byType(CheckboxListTile);
+  for (var i = 0; i < tiles.evaluate().length; i++) {
+    final finder = tiles.at(i);
+    final tile = tester.widget<CheckboxListTile>(finder);
+    final key = tile.key;
+    if (key is! ValueKey<String>) continue;
+    final name = key.value.replaceFirst('ai-review-field-', '');
+    final want = fields.contains(name);
+    if ((tile.value ?? false) != want) {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pump();
+    }
+  }
+  final apply = find.byKey(const Key('ai-apply-selected'));
+  await tester.ensureVisible(apply);
+  await tester.tap(apply);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapLiveField(WidgetTester tester, String field) =>
+    _applyRecognized(tester, fields: {field});
+
 Future<void> _recordAndStop(WidgetTester tester) async {
+  await _openAiWindow(tester);
+  await _openAiWindow(tester);
   await tester.ensureVisible(find.byKey(const Key('ai-start-recording')));
   tester
       .widget<FilledButton>(find.byKey(const Key('ai-start-recording')))

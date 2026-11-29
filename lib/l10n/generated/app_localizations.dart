@@ -6491,6 +6491,12 @@ abstract class AppLocalizations {
   /// **'确认 AI 候选内容'**
   String get aiReviewTitle;
 
+  /// No description provided for @aiMinimizeWindow.
+  ///
+  /// In zh, this message translates to:
+  /// **'最小化'**
+  String get aiMinimizeWindow;
+
   /// No description provided for @aiTranscriptTitle.
   ///
   /// In zh, this message translates to:

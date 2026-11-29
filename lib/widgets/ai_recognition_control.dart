@@ -38,6 +38,8 @@ class AiRecognitionControl extends StatefulWidget {
     required this.applyFields,
     this.readOnly = false,
     this.busy = false,
+    this.showTitle = true,
+    this.onApplied,
     this.audioRecorder,
     this.executor,
     this.recognizer = AiRecognitionRuntime.recognizeRecord,
@@ -54,6 +56,8 @@ class AiRecognitionControl extends StatefulWidget {
   final AiCandidateFieldsApplier applyFields;
   final bool readOnly;
   final bool busy;
+  final bool showTitle;
+  final VoidCallback? onApplied;
   final AiAudioRecorder? audioRecorder;
   final AiRecognitionExecutor? executor;
   final AiRecognitionExecutor recognizer;
@@ -78,6 +82,7 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
   final Map<int, Transcription> _liveTranscriptions = {};
   final Map<int, AiRecognitionResult> _singleCallResults = {};
   final List<({int sequence, AudioSegment audio})> _retryChunks = [];
+  final Map<String, bool> _reviewSelection = {};
   String? _liveTranscriptionError;
   AiRecognitionResult? _liveStructuredPreview;
   int _elapsedSeconds = 0;
@@ -380,6 +385,7 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
       setState(() {
         _stage = _AiControlStage.idle;
         _liveStructuredPreview = proofread;
+        _reviewSelection.clear();
       });
     } on AiRecognitionException catch (error) {
       if (error.kind != AiRecognitionErrorKind.cancelled) {
@@ -426,6 +432,7 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
         _retryChunks.clear();
         _liveTranscriptionError = null;
         _liveStructuredPreview = null;
+        _reviewSelection.clear();
       });
     }
   }
@@ -441,26 +448,7 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
     _nextChunkSequence = 0;
     _liveTranscriptionError = null;
     _liveStructuredPreview = null;
-  }
-
-  Future<void> _applyLiveField(String field, String value) async {
-    if (!mounted || widget.readOnly || widget.busy) return;
-    final generation = _captureGeneration;
-    final state = widget.currentState(generation);
-    if (state.readOnly ||
-        state.busy ||
-        generation != _captureGeneration ||
-        state.composingFields.contains(field) ||
-        state.lockedFields.contains(field)) {
-      return;
-    }
-    try {
-      await widget.applyFields({field: value}, state.snapshot);
-    } catch (error) {
-      if (mounted && generation == _captureGeneration) {
-        _showMessage(context.l10n.operationFailed('$error'));
-      }
-    }
+    _reviewSelection.clear();
   }
 
   bool _usesSingleCall(AiRecognitionSettingsProvider settings) =>
@@ -635,10 +623,11 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          context.l10n.aiWorkbenchTitle,
-                          style: Theme.of(context).textTheme.labelLarge,
-                        ),
+                        if (widget.showTitle)
+                          Text(
+                            context.l10n.aiWorkbenchTitle,
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
                         Text(
                           disabled
                               ? context.l10n.aiWorkbenchUnavailable
@@ -679,13 +668,6 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
-                context.l10n.aiExperimentalNotice,
-                key: const Key('ai-experimental-notice'),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-              ),
               if (_liveTranscriptionError case final error?) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -700,25 +682,80 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
         ),
         if (_livePreviewFields.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Wrap(
-            key: const Key('ai-live-fields'),
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final field in _chipFieldOrder)
-                if (_livePreviewFields[field] case final value?)
-                  ActionChip(
-                    key: Key('ai-live-field-$field'),
-                    label: Text(_chipLabel(context, field, value)),
-                    onPressed: disabled
-                        ? null
-                        : () => unawaited(_applyLiveField(field, value)),
+          Container(
+            key: const Key('ai-review-panel'),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: colorScheme.outlineVariant),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    context.l10n.aiReviewTitle,
+                    style: Theme.of(context).textTheme.labelLarge,
                   ),
-            ],
+                  for (final field in _chipFieldOrder)
+                    if (_livePreviewFields[field] case final value?)
+                      CheckboxListTile(
+                        key: Key('ai-review-field-$field'),
+                        value: _reviewSelection[field] ?? true,
+                        onChanged: disabled
+                            ? null
+                            : (checked) => setState(
+                                  () => _reviewSelection[field] =
+                                      checked ?? false,
+                                ),
+                        title: Text(_chipLabel(context, field, value)),
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                      ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.icon(
+                      key: const Key('ai-apply-selected'),
+                      onPressed: disabled || _selectedReviewValues.isEmpty
+                          ? null
+                          : () => unawaited(_applySelectedReview()),
+                      icon: const Icon(Icons.check),
+                      label: Text(context.l10n.aiApplySelected),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ],
     );
+  }
+
+  Map<String, String> get _selectedReviewValues => {
+        for (final entry in _livePreviewFields.entries)
+          if (_reviewSelection[entry.key] ?? true) entry.key: entry.value,
+      };
+
+  Future<void> _applySelectedReview() async {
+    final values = _selectedReviewValues;
+    if (values.isEmpty) return;
+    final generation = _captureGeneration;
+    final state = widget.currentState(generation);
+    if (state.readOnly || state.busy || generation != _captureGeneration) {
+      return;
+    }
+    try {
+      await widget.applyFields(values, state.snapshot);
+      widget.onApplied?.call();
+    } catch (error) {
+      if (mounted && generation == _captureGeneration) {
+        _showMessage(context.l10n.aiApplyFailed(_visibleFailure(error)));
+      }
+    }
   }
 
   static const _chipFieldOrder = [

@@ -2292,6 +2292,7 @@
     }
   },
   "aiReviewTitle": "确认 AI 候选内容",
+  "aiMinimizeWindow": "最小化",
   "aiTranscriptTitle": "原始转写",
   "aiCopyTranscript": "复制转写",
   "aiTranscriptCopied": "已复制转写内容。",

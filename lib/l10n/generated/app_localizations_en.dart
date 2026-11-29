@@ -3778,6 +3778,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiReviewTitle => 'Review AI suggestions';
 
   @override
+  String get aiMinimizeWindow => 'Minimize';
+
+  @override
   String get aiTranscriptTitle => 'Transcript';
 
   @override
@@ -5803,6 +5806,9 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
 
   @override
   String get aiReviewTitle => 'Review AI suggestions';
+
+  @override
+  String get aiMinimizeWindow => 'Minimize';
 
   @override
   String get aiTranscriptTitle => 'Transcript';

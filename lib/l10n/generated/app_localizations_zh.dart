@@ -3564,6 +3564,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiReviewTitle => '确认 AI 候选内容';
 
   @override
+  String get aiMinimizeWindow => '最小化';
+
+  @override
   String get aiTranscriptTitle => '原始转写';
 
   @override
@@ -5490,6 +5493,9 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get aiReviewTitle => '确认 AI 候选内容';
+
+  @override
+  String get aiMinimizeWindow => '最小化';
 
   @override
   String get aiTranscriptTitle => '原始转写';

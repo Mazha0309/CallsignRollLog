@@ -148,6 +148,9 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
   final Set<String> _focusedDraftFields = <String>{};
   final Set<String> _acquiringDraftFields = <String>{};
   bool _disposing = false;
+  final OverlayPortalController _aiPortal = OverlayPortalController();
+  bool _aiPanelMinimized = false;
+  bool _aiPortalScheduled = false;
   CollaborationProvider? _collaborationProvider;
   bool _validationAttempted = false;
   Timer? _lockExpiryTimer;
@@ -1671,6 +1674,96 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
       return '$fallback · ${context.l10n.fieldLockedBy(lock.username)}';
     }
 
+    Widget buildAiControl() => AiRecognitionControl(
+          showTitle: false,
+          recordEpoch: _aiRecordEpoch,
+          captureSnapshot: _captureAiDraft,
+          currentState: (generation) => _currentAiDraftState(
+            generation,
+            collaboration,
+            readOnly,
+          ),
+          applyFields: (values, expectedSnapshot) => _applyAiCandidateFields(
+            values,
+            expectedSnapshot,
+            collaboration,
+          ),
+          readOnly: readOnly,
+          busy: _historyReuseInProgress ||
+              _clearInProgress ||
+              _submissionInProgress,
+          audioRecorder: widget.aiAudioRecorder,
+          executor: widget.aiRecognitionExecutor,
+          recognizer:
+              widget.aiRecognizer ?? AiRecognitionRuntime.recognizeRecord,
+          transcriptionExecutor:
+              widget.aiTranscriptionExecutor ?? AiRecognitionRuntime.transcribe,
+          fieldExtractionExecutor: widget.aiFieldExtractionExecutor ??
+              AiRecognitionRuntime.extractFields,
+          referenceContextBuilder: aiSettings?.useLocalReferenceContext == true
+              ? (transcript) => AiDatabaseContextBuilder.build(
+                    transcript: transcript,
+                    devices: dictionaryProvider.deviceDict,
+                    antennas: dictionaryProvider.antennaDict,
+                    callsigns: dictionaryProvider.callsignDict,
+                    qths: dictionaryProvider.qthDict,
+                    recentLogs: context.read<LogProvider>().logs,
+                  )
+              : null,
+        );
+
+    Widget buildAiFloatingWindow() => Material(
+          elevation: 10,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: SizedBox(
+            width: (MediaQuery.sizeOf(context).width - 32).clamp(240.0, 360.0),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.62,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Material(
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 12),
+                        Icon(
+                          Icons.auto_awesome,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.secondary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            context.l10n.aiWorkbenchTitle,
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                        ),
+                        IconButton(
+                          key: const Key('ai-minimize-window'),
+                          tooltip: context.l10n.aiMinimizeWindow,
+                          onPressed: () =>
+                              setState(() => _aiPanelMinimized = true),
+                          icon: const Icon(Icons.remove),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(12),
+                      child: buildAiControl(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
     final content = LayoutBuilder(
       builder: (context, constraints) {
         // 根据可用宽度计算每行显示几个字段
@@ -1962,56 +2055,6 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
 
                 const SizedBox(height: 12),
 
-                if (aiSettings?.enabled == true &&
-                    aiSettings?.activeRecognitionProfile != null) ...[
-                  Focus(
-                    canRequestFocus: false,
-                    skipTraversal: true,
-                    descendantsAreTraversable: false,
-                    child: AiRecognitionControl(
-                      recordEpoch: _aiRecordEpoch,
-                      captureSnapshot: _captureAiDraft,
-                      currentState: (generation) => _currentAiDraftState(
-                        generation,
-                        collaboration,
-                        readOnly,
-                      ),
-                      applyFields: (values, expectedSnapshot) =>
-                          _applyAiCandidateFields(
-                        values,
-                        expectedSnapshot,
-                        collaboration,
-                      ),
-                      readOnly: readOnly,
-                      busy: _historyReuseInProgress ||
-                          _clearInProgress ||
-                          _submissionInProgress,
-                      audioRecorder: widget.aiAudioRecorder,
-                      executor: widget.aiRecognitionExecutor,
-                      recognizer: widget.aiRecognizer ??
-                          AiRecognitionRuntime.recognizeRecord,
-                      transcriptionExecutor: widget.aiTranscriptionExecutor ??
-                          AiRecognitionRuntime.transcribe,
-                      fieldExtractionExecutor:
-                          widget.aiFieldExtractionExecutor ??
-                              AiRecognitionRuntime.extractFields,
-                      referenceContextBuilder:
-                          aiSettings?.useLocalReferenceContext == true
-                              ? (transcript) => AiDatabaseContextBuilder.build(
-                                    transcript: transcript,
-                                    devices: dictionaryProvider.deviceDict,
-                                    antennas: dictionaryProvider.antennaDict,
-                                    callsigns: dictionaryProvider.callsignDict,
-                                    qths: dictionaryProvider.qthDict,
-                                    recentLogs:
-                                        context.read<LogProvider>().logs,
-                                  )
-                              : null,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-
                 if (sharedDraft &&
                     collaboration.ownedLiveDraftLocks.isNotEmpty) ...[
                   Focus(
@@ -2126,7 +2169,52 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
       },
     );
 
-    return content;
+    final aiEnabled = aiSettings?.enabled == true &&
+        aiSettings?.activeRecognitionProfile != null;
+    if (aiEnabled && !_aiPortal.isShowing && !_aiPortalScheduled) {
+      _aiPortalScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _aiPortalScheduled = false;
+        if (!mounted) return;
+        final current = context.read<AiRecognitionSettingsProvider?>();
+        if (current?.enabled == true &&
+            current?.activeRecognitionProfile != null) {
+          _aiPortal.show();
+        }
+      });
+    } else if (!aiEnabled && _aiPortal.isShowing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _aiPortal.hide();
+      });
+    }
+
+    return OverlayPortal(
+      controller: _aiPortal,
+      overlayChildBuilder: (overlayContext) {
+        if (!aiEnabled) return const SizedBox.shrink();
+        return Positioned(
+          right: 16,
+          bottom: 16,
+          child: Stack(
+            alignment: Alignment.bottomRight,
+            children: [
+              Offstage(
+                offstage: _aiPanelMinimized,
+                child: buildAiFloatingWindow(),
+              ),
+              if (_aiPanelMinimized)
+                FloatingActionButton.small(
+                  key: const Key('ai-open-window'),
+                  tooltip: context.l10n.aiWorkbenchTitle,
+                  onPressed: () => setState(() => _aiPanelMinimized = false),
+                  child: const Icon(Icons.auto_awesome),
+                ),
+            ],
+          ),
+        );
+      },
+      child: content,
+    );
   }
 
   Widget _buildMaterialTextField({
