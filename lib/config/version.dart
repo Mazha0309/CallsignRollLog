@@ -1,1 +1,1 @@
-const String appVersion = '3.0.4-R';
+const String appVersion = '3.0.5-R';
