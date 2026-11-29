@@ -3561,6 +3561,14 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String aiHistoryReused(String callsign) {
+    return '已带入 $callsign 的最近记录';
+  }
+
+  @override
+  String get aiHistoryTag => '历史';
+
+  @override
   String get aiReviewTitle => '确认 AI 候选内容';
 
   @override
@@ -5490,6 +5498,14 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String aiRecognitionFailed(String error) {
     return '识别失败：$error';
   }
+
+  @override
+  String aiHistoryReused(String callsign) {
+    return '已带入 $callsign 的最近记录';
+  }
+
+  @override
+  String get aiHistoryTag => '历史';
 
   @override
   String get aiReviewTitle => '确认 AI 候选内容';

@@ -716,6 +716,15 @@
       }
     }
   },
+  "aiHistoryReused": "已带入 {callsign} 的最近记录",
+  "@aiHistoryReused": {
+    "placeholders": {
+      "callsign": {
+        "type": "String"
+      }
+    }
+  },
+  "aiHistoryTag": "历史",
   "aiReviewTitle": "确认 AI 候选内容",
   "aiMinimizeWindow": "最小化",
   "aiTranscriptTitle": "原始转写",

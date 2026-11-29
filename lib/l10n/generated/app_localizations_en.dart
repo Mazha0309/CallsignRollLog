@@ -3775,6 +3775,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String aiHistoryReused(String callsign) {
+    return 'Using the latest record for $callsign';
+  }
+
+  @override
+  String get aiHistoryTag => 'History';
+
+  @override
   String get aiReviewTitle => 'Review AI suggestions';
 
   @override
@@ -5803,6 +5811,14 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
   String aiRecognitionFailed(String error) {
     return 'Recognition failed: $error';
   }
+
+  @override
+  String aiHistoryReused(String callsign) {
+    return 'Using the latest record for $callsign';
+  }
+
+  @override
+  String get aiHistoryTag => 'History';
 
   @override
   String get aiReviewTitle => 'Review AI suggestions';

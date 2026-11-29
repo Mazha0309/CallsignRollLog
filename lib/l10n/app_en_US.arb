@@ -559,6 +559,15 @@
       }
     }
   },
+  "aiHistoryReused": "Using the latest record for {callsign}",
+  "@aiHistoryReused": {
+    "placeholders": {
+      "callsign": {
+        "type": "String"
+      }
+    }
+  },
+  "aiHistoryTag": "History",
   "aiReviewTitle": "Review AI suggestions",
   "aiMinimizeWindow": "Minimize",
   "aiTranscriptTitle": "Transcript",

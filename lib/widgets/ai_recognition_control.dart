@@ -89,6 +89,8 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
   final List<({int sequence, AudioSegment audio})> _retryChunks = [];
   final Map<String, bool> _reviewSelection = {};
   final Map<String, Map<String, String>> _historyCache = {};
+  String? _historyCallsign;
+  Set<String> _historyFields = const {};
   String? _liveTranscriptionError;
   AiRecognitionResult? _liveStructuredPreview;
   int _elapsedSeconds = 0;
@@ -114,6 +116,8 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
       _elapsedSeconds = 0;
       _reviewSelection.clear();
       _historyCache.clear();
+      _historyCallsign = null;
+      _historyFields = const {};
     }
   }
 
@@ -446,6 +450,8 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
         _liveTranscriptionError = null;
         _liveStructuredPreview = null;
         _reviewSelection.clear();
+        _historyCallsign = null;
+        _historyFields = const {};
       });
     }
   }
@@ -462,6 +468,8 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
     _liveTranscriptionError = null;
     _liveStructuredPreview = null;
     _reviewSelection.clear();
+    _historyCallsign = null;
+    _historyFields = const {};
   }
 
   bool _usesSingleCall(AiRecognitionSettingsProvider settings) =>
@@ -544,19 +552,41 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
   /// happened in [_proofread], so history values keep their recorded spelling.
   Future<AiRecognitionResult> _withHistory(AiRecognitionResult result) async {
     final resolver = widget.historyFieldsFor;
-    if (resolver == null || result.candidates.isEmpty) return result;
+    if (resolver == null || result.candidates.isEmpty) {
+      _historyCallsign = null;
+      _historyFields = const {};
+      return result;
+    }
     final candidate = result.candidates.first;
     final rawCallsign = candidate.fields['callsign'];
     final callsign =
         rawCallsign is String ? rawCallsign.trim().toUpperCase() : '';
-    if (callsign.isEmpty) return result;
+    if (callsign.isEmpty) {
+      _historyCallsign = null;
+      _historyFields = const {};
+      return result;
+    }
     Map<String, String> history;
     try {
       history = _historyCache[callsign] ??= await resolver(callsign);
     } catch (_) {
+      _historyCallsign = null;
+      _historyFields = const {};
       return result;
     }
-    if (history.isEmpty) return result;
+    if (history.isEmpty) {
+      _historyCallsign = null;
+      _historyFields = const {};
+      return result;
+    }
+    final aiFields = candidate.fields;
+    _historyCallsign = callsign;
+    _historyFields = {
+      for (final entry in history.entries)
+        if (aiFields[entry.key] is! String ||
+            (aiFields[entry.key] as String).trim().isEmpty)
+          entry.key,
+    };
     return AiRecognitionResult(
       transcription: result.transcription,
       candidates: [
@@ -741,6 +771,15 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
                     context.l10n.aiReviewTitle,
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
+                  if (_historyCallsign case final callsign?) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      context.l10n.aiHistoryReused(callsign),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
                   for (final field in _chipFieldOrder)
                     if (_livePreviewFields[field] case final value?)
                       CheckboxListTile(
@@ -752,7 +791,28 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
                                   () => _reviewSelection[field] =
                                       checked ?? false,
                                 ),
-                        title: Text(_chipLabel(context, field, value)),
+                        title: Row(
+                          children: [
+                            Expanded(
+                              child: Text(_chipLabel(context, field, value)),
+                            ),
+                            if (_historyFields.contains(field))
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.secondaryContainer,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  context.l10n.aiHistoryTag,
+                                  style: Theme.of(context).textTheme.labelSmall,
+                                ),
+                              ),
+                          ],
+                        ),
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         controlAffinity: ListTileControlAffinity.leading,

@@ -197,6 +197,11 @@ void main() {
     expect(find.textContaining('HISTORY DEVICE'), findsOneWidget);
     expect(find.textContaining('AI QTH'), findsOneWidget);
     expect(find.textContaining('HISTORY QTH'), findsNothing);
+    expect(
+      find.textContaining('Using the latest record for BG5CRL'),
+      findsOneWidget,
+    );
+    expect(find.text('History'), findsOneWidget);
   });
 
   testWidgets('field changes while recognition runs make suggestions stale',

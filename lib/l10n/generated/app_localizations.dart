@@ -6485,6 +6485,18 @@ abstract class AppLocalizations {
   /// **'识别失败：{error}'**
   String aiRecognitionFailed(String error);
 
+  /// No description provided for @aiHistoryReused.
+  ///
+  /// In zh, this message translates to:
+  /// **'已带入 {callsign} 的最近记录'**
+  String aiHistoryReused(String callsign);
+
+  /// No description provided for @aiHistoryTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史'**
+  String get aiHistoryTag;
+
   /// No description provided for @aiReviewTitle.
   ///
   /// In zh, this message translates to:
