@@ -130,22 +130,23 @@ class _AiRecognitionSettingsState extends State<AiRecognitionSettings> {
         const SizedBox(height: AppSpace.md),
         _buildTextAssistantCard(context, settings),
         const SizedBox(height: AppSpace.md),
-        _buildStageCard(
-          context,
-          settings: settings,
-          kind: AiProviderKind.speechRecognition,
-          profiles: settings.asrProfiles.toList(growable: false),
-          active: activeAsr,
-        ),
-        const SizedBox(height: AppSpace.md),
-        _buildStageCard(
-          context,
-          settings: settings,
-          kind: AiProviderKind.audioFieldExtraction,
-          profiles:
-              settings.audioFieldExtractionProfiles.toList(growable: false),
-          active: settings.activeAudioFieldExtractionProfile,
-        ),
+        if (settings.recognitionMode == AiRecognitionMode.audio)
+          _buildStageCard(
+            context,
+            settings: settings,
+            kind: AiProviderKind.audioFieldExtraction,
+            profiles:
+                settings.audioFieldExtractionProfiles.toList(growable: false),
+            active: settings.activeAudioFieldExtractionProfile,
+          )
+        else
+          _buildStageCard(
+            context,
+            settings: settings,
+            kind: AiProviderKind.speechRecognition,
+            profiles: settings.asrProfiles.toList(growable: false),
+            active: activeAsr,
+          ),
       ],
     );
   }

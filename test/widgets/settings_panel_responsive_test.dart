@@ -416,6 +416,13 @@ void main() {
     await tester.tap(find.byKey(const Key('settings-category-ai')));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const Key('ai-recognition-mode-audio')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('ai-stage-speechRecognition')),
+      findsNothing,
+    );
     expect(
       find.byKey(const Key('ai-stage-audioFieldExtraction')),
       findsOneWidget,
@@ -436,6 +443,9 @@ void main() {
     await tester.pumpWidget(_SettingsPanelHarness(providers: providers));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settings-category-ai')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('ai-recognition-mode-audio')));
     await tester.pumpAndSettle();
 
     final addAudio = find.byKey(
@@ -619,6 +629,14 @@ void main() {
           .selected,
       isTrue,
     );
+    expect(
+      find.byKey(const Key('ai-stage-audioFieldExtraction')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('ai-stage-speechRecognition')),
+      findsNothing,
+    );
     await tester.tap(find.byKey(const Key('ai-recognition-mode-speech')));
     await tester.pumpAndSettle();
 
@@ -627,6 +645,14 @@ void main() {
     expect(
       providers.aiRecognition.activeAudioFieldExtractionProfileId,
       'multimodal',
+    );
+    expect(
+      find.byKey(const Key('ai-stage-speechRecognition')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('ai-stage-audioFieldExtraction')),
+      findsNothing,
     );
     expect(tester.takeException(), isNull);
   });
