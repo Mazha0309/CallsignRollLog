@@ -3545,7 +3545,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiStartRecording => '录音';
 
   @override
-  String get aiStopAndRecognize => '识别';
+  String get aiStopAndRecognize => '停止';
 
   @override
   String get aiMicrophonePermissionDenied => '未获得麦克风权限。';
@@ -5476,7 +5476,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get aiStartRecording => '录音';
 
   @override
-  String get aiStopAndRecognize => '识别';
+  String get aiStopAndRecognize => '停止';
 
   @override
   String get aiMicrophonePermissionDenied => '未获得麦克风权限。';

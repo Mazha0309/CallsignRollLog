@@ -151,6 +151,7 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
   final OverlayPortalController _aiPortal = OverlayPortalController();
   bool _aiPanelMinimized = false;
   bool _aiPortalScheduled = false;
+  Offset? _aiPanelOffset;
   CollaborationProvider? _collaborationProvider;
   bool _validationAttempted = false;
   Timer? _lockExpiryTimer;
@@ -1712,12 +1713,13 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
               : null,
         );
 
-    Widget buildAiFloatingWindow() => Material(
+    Widget buildAiFloatingWindow(double width, Offset position) => Material(
+          key: const Key('ai-floating-panel'),
           elevation: 10,
           borderRadius: BorderRadius.circular(16),
           clipBehavior: Clip.antiAlias,
           child: SizedBox(
-            width: (MediaQuery.sizeOf(context).width - 32).clamp(240.0, 360.0),
+            width: width,
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.sizeOf(context).height * 0.62,
@@ -1727,29 +1729,42 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
                 children: [
                   Material(
                     color: Theme.of(context).colorScheme.secondaryContainer,
-                    child: Row(
-                      children: [
-                        const SizedBox(width: 12),
-                        Icon(
-                          Icons.auto_awesome,
-                          size: 18,
-                          color: Theme.of(context).colorScheme.secondary,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.move,
+                      child: GestureDetector(
+                        key: const Key('ai-drag-handle'),
+                        behavior: HitTestBehavior.opaque,
+                        onPanUpdate: (details) {
+                          setState(() {
+                            final base = _aiPanelOffset ?? position;
+                            _aiPanelOffset = base + details.delta;
+                          });
+                        },
+                        child: Row(
+                          children: [
+                            const SizedBox(width: 10),
+                            Icon(
+                              Icons.drag_indicator,
+                              size: 18,
+                              color: Theme.of(context).colorScheme.secondary,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                context.l10n.aiWorkbenchTitle,
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                            ),
+                            IconButton(
+                              key: const Key('ai-minimize-window'),
+                              tooltip: context.l10n.aiMinimizeWindow,
+                              onPressed: () =>
+                                  setState(() => _aiPanelMinimized = true),
+                              icon: const Icon(Icons.remove),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            context.l10n.aiWorkbenchTitle,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                        ),
-                        IconButton(
-                          key: const Key('ai-minimize-window'),
-                          tooltip: context.l10n.aiMinimizeWindow,
-                          onPressed: () =>
-                              setState(() => _aiPanelMinimized = true),
-                          icon: const Icon(Icons.remove),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                   Flexible(
@@ -2192,25 +2207,46 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
       controller: _aiPortal,
       overlayChildBuilder: (overlayContext) {
         if (!aiEnabled) return const SizedBox.shrink();
-        return Positioned(
-          right: 16,
-          bottom: 16,
-          child: Stack(
-            alignment: Alignment.bottomRight,
-            children: [
-              Offstage(
-                offstage: _aiPanelMinimized,
-                child: buildAiFloatingWindow(),
-              ),
-              if (_aiPanelMinimized)
-                FloatingActionButton.small(
-                  key: const Key('ai-open-window'),
-                  tooltip: context.l10n.aiWorkbenchTitle,
-                  onPressed: () => setState(() => _aiPanelMinimized = false),
-                  child: const Icon(Icons.auto_awesome),
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final width =
+                (constraints.maxWidth - 32).clamp(240.0, 360.0).toDouble();
+            final defaultOffset = Offset(
+              constraints.maxWidth - width - 16,
+              (constraints.maxHeight * 0.28)
+                  .clamp(8.0, constraints.maxHeight - 120)
+                  .toDouble(),
+            );
+            final raw = _aiPanelOffset ?? defaultOffset;
+            final offset = Offset(
+              raw.dx.clamp(8.0, constraints.maxWidth - width - 8).toDouble(),
+              raw.dy.clamp(8.0, constraints.maxHeight - 120).toDouble(),
+            );
+            return Stack(
+              children: [
+                Positioned(
+                  left: offset.dx,
+                  top: offset.dy,
+                  child: Offstage(
+                    offstage: _aiPanelMinimized,
+                    child: buildAiFloatingWindow(width, offset),
+                  ),
                 ),
-            ],
-          ),
+                if (_aiPanelMinimized)
+                  Positioned(
+                    right: 16,
+                    bottom: 16,
+                    child: FloatingActionButton.small(
+                      key: const Key('ai-open-window'),
+                      tooltip: context.l10n.aiWorkbenchTitle,
+                      onPressed: () =>
+                          setState(() => _aiPanelMinimized = false),
+                      child: const Icon(Icons.auto_awesome),
+                    ),
+                  ),
+              ],
+            );
+          },
         );
       },
       child: content,

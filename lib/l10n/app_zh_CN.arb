@@ -698,7 +698,7 @@
   },
   "aiRecognizingStatus": "正在识别并整理候选内容…",
   "aiStartRecording": "录音",
-  "aiStopAndRecognize": "识别",
+  "aiStopAndRecognize": "停止",
   "aiMicrophonePermissionDenied": "未获得麦克风权限。",
   "aiRecordingFailed": "录音失败：{error}",
   "@aiRecordingFailed": {

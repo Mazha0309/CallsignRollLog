@@ -1574,7 +1574,7 @@
   },
   "aiRecognizingStatus": "Recognizing and preparing suggestions…",
   "aiStartRecording": "Record",
-  "aiStopAndRecognize": "Recognize",
+  "aiStopAndRecognize": "Stop",
   "aiMicrophonePermissionDenied": "Microphone permission was not granted.",
   "aiRecordingFailed": "Recording failed: {error}",
   "@aiRecordingFailed": {

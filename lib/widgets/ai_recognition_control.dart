@@ -105,6 +105,8 @@ class _AiRecognitionControlState extends State<AiRecognitionControl> {
         _liveStructuredPreview = null;
         _liveTranscriptionError = null;
       }
+      _elapsedSeconds = 0;
+      _reviewSelection.clear();
     }
   }
 

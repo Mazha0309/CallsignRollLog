@@ -3758,7 +3758,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiStartRecording => 'Record';
 
   @override
-  String get aiStopAndRecognize => 'Recognize';
+  String get aiStopAndRecognize => 'Stop';
 
   @override
   String get aiMicrophonePermissionDenied =>
@@ -5788,7 +5788,7 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
   String get aiStartRecording => 'Record';
 
   @override
-  String get aiStopAndRecognize => 'Recognize';
+  String get aiStopAndRecognize => 'Stop';
 
   @override
   String get aiMicrophonePermissionDenied =>

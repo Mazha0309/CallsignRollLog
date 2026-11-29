@@ -71,6 +71,34 @@ void main() {
     expect(recorder.startCalls, 0);
   });
 
+  testWidgets('the floating window can be dragged', (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final aiSettings = AiRecognitionSettingsProvider();
+    addTearDown(aiSettings.dispose);
+    await aiSettings.initialized;
+    await _enableAi(aiSettings);
+
+    await tester.pumpWidget(
+      _TestApp(aiSettings: aiSettings, recorder: _FakeAiAudioRecorder()),
+    );
+    await tester.pumpAndSettle();
+
+    final panel = find.byKey(const Key('ai-floating-panel'));
+    expect(panel, findsOneWidget);
+    final before = tester.getTopLeft(panel);
+    await tester.drag(
+      find.byKey(const Key('ai-drag-handle')),
+      const Offset(-80, -60),
+    );
+    await tester.pump();
+    final after = tester.getTopLeft(panel);
+    expect(after.dx, lessThan(before.dx));
+    expect(after.dy, lessThan(before.dy));
+  });
+
   testWidgets('recognized fields stay out of the form until a chip is tapped',
       (tester) async {
     final aiSettings = AiRecognitionSettingsProvider();
@@ -743,6 +771,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('ai-start-recording')));
     await tester.tap(find.byKey(const Key('ai-start-recording')));
     await tester.pump();
+    expect(find.text('Stop'), findsOneWidget);
     await tester.pump(const Duration(seconds: 15));
     await tester.pump();
     expect(_fieldController(tester, 'Callsign').text, isEmpty);
@@ -760,6 +789,7 @@ void main() {
     expect(_fieldController(tester, 'Callsign').text, isEmpty);
     expect(find.byKey(const Key('ai-review-field-callsign')), findsNothing);
     expect(find.byKey(const Key('ai-stop-recording')), findsOneWidget);
+    expect(find.textContaining('0:00'), findsOneWidget);
     expect(recorder.stopCalls, 0);
     expect(recorder.cancelCalls, 0);
 

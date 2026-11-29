@@ -6464,7 +6464,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiStopAndRecognize.
   ///
   /// In zh, this message translates to:
-  /// **'识别'**
+  /// **'停止'**
   String get aiStopAndRecognize;
 
   /// No description provided for @aiMicrophonePermissionDenied.
