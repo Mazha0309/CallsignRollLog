@@ -1,5 +1,7 @@
 # 模式 A 可用化 实施计划（Plan 2）
 
+> **状态（2026-11-29）：** Task 1–6 已完成并合入 `main`（`3.0.4-R`；关键提交 `e7dad6b`、`785325b`、`62b1ce0`）。Task 7 的自动回归与 Linux release 构建已通过，真机验收待完成。
+>
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 让「一次调用把音频变成字段」（模式 A）从引擎变成**用户可配、现场可用**：设置里能建多模态档案、录音时走模式 A、出错时看到可读提示。
@@ -761,10 +763,10 @@ git commit -m "docs: record the mode A acceptance run"
 
 ## 验收
 
-- [ ] `flutter analyze --no-pub` 无告警
-- [ ] `flutter test` 全绿（项数记录在案）
-- [ ] 四份 ARB 的新增键齐全（人工核对，无测试兜底）
-- [ ] `flutter build linux --release` 成功
+- [x] `flutter analyze --no-pub` 无告警
+- [x] `flutter test` 全绿（920 项，2026-11-29）
+- [x] 四份 ARB 的新增键齐全（2026-11-29 用脚本核对）
+- [x] `flutter build linux --release` 成功（`build/linux/x64/release/bundle/openlogtool`，2026-11-29）
 - [ ] Task 7 的手工验收表逐项有实测结论，未通过项如实标注
 
 ## Self-Review

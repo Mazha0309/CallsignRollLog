@@ -68,3 +68,14 @@
 ```
 
 两者缺一不可：前者决定请求能否被接受，后者决定它是否可用。
+
+## 7. 2026-11-29 验收状态
+
+自动部分已通过：
+
+- `flutter analyze --no-pub`：无告警
+- `flutter test`：920 项通过
+- `flutter build linux --release`：成功（`build/linux/x64/release/bundle/openlogtool`）
+
+真机手工验收（Plan 2 Task 7 Step 3）尚未执行：需要有效 API Key 与麦克风。清单见
+`docs/superpowers/plans/2026-10-07-ai-mode-a-usable.md` 的 Task 7。**在完成前，呼号准确率仍属于未验证。**
