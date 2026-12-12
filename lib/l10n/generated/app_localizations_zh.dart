@@ -1724,6 +1724,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serverRegister => '注册';
 
   @override
+  String get serverInviteCode => '邀请码';
+
+  @override
+  String get serverInviteCodeHint => '向管理员索取邀请码';
+
+  @override
+  String get serverInviteCodeRequired => '请输入邀请码';
+
+  @override
+  String get serverInviteInvalid => '邀请码无效或已被使用';
+
+  @override
   String get serverLogout => '退出';
 
   @override
@@ -4825,6 +4837,18 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get serverRegister => '注册';
+
+  @override
+  String get serverInviteCode => '邀请码';
+
+  @override
+  String get serverInviteCodeHint => '向管理员索取邀请码';
+
+  @override
+  String get serverInviteCodeRequired => '请输入邀请码';
+
+  @override
+  String get serverInviteInvalid => '邀请码无效或已被使用';
 
   @override
   String get serverLogout => '退出';

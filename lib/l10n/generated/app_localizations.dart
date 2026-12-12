@@ -3227,6 +3227,30 @@ abstract class AppLocalizations {
   /// **'注册'**
   String get serverRegister;
 
+  /// No description provided for @serverInviteCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请码'**
+  String get serverInviteCode;
+
+  /// No description provided for @serverInviteCodeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'向管理员索取邀请码'**
+  String get serverInviteCodeHint;
+
+  /// No description provided for @serverInviteCodeRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入邀请码'**
+  String get serverInviteCodeRequired;
+
+  /// No description provided for @serverInviteInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请码无效或已被使用'**
+  String get serverInviteInvalid;
+
   /// No description provided for @serverLogout.
   ///
   /// In zh, this message translates to:

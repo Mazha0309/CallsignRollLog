@@ -36,6 +36,7 @@ final class ServerInfoDto {
     required this.features,
     required this.serverTime,
     required this.environment,
+    this.registrationInviteRequired = false,
   });
 
   factory ServerInfoDto.fromJson(Object? json) {
@@ -50,6 +51,7 @@ final class ServerInfoDto {
       ),
       serverTime: _dateTime(object, 'serverTime'),
       environment: _string(object, 'environment'),
+      registrationInviteRequired: object['registrationInviteRequired'] == true,
     );
   }
 
@@ -59,6 +61,7 @@ final class ServerInfoDto {
   final List<String> features;
   final DateTime serverTime;
   final String environment;
+  final bool registrationInviteRequired;
 
   JsonObject toJson() => {
         'serverInstanceId': serverInstanceId,
@@ -67,6 +70,7 @@ final class ServerInfoDto {
         'features': features,
         'serverTime': serverTime.toUtc().toIso8601String(),
         'environment': environment,
+        'registrationInviteRequired': registrationInviteRequired,
       };
 }
 

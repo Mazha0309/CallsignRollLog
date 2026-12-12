@@ -107,11 +107,19 @@ final class ServerApi {
     return _parseResponse(response, ServerInfoDto.fromJson);
   }
 
-  Future<AuthSessionDto> register(AuthCredentialsDto credentials) async {
+  Future<AuthSessionDto> register(
+    AuthCredentialsDto credentials, {
+    String? inviteCode,
+  }) async {
+    final body = <String, Object?>{...credentials.toJson()};
+    final normalizedInvite = inviteCode?.trim();
+    if (normalizedInvite != null && normalizedInvite.isNotEmpty) {
+      body['inviteCode'] = normalizedInvite;
+    }
     final response = await _publicRequest(
       'POST',
       '/auth/register',
-      body: credentials.toJson(),
+      body: body,
     );
     final session = _parseResponse(response, AuthSessionDto.fromJson);
     await tokenStore.write(session);

@@ -248,6 +248,35 @@ void main() {
   }
 
   testWidgets(
+      'registration asks for an invitation code only when the server requires one',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final provider = _AuthTestServer()..inviteRequired = true;
+    addTearDown(provider.dispose);
+    await tester.pumpWidget(_AuthTestApp(provider: provider));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('server-register-button')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('server-auth-invite-code-field')),
+      findsOneWidget,
+    );
+    await tester.enterText(
+        find.byKey(const Key('server-auth-username-field')), 'BG5CRL');
+    await tester.enterText(find.byKey(const Key('server-auth-password-field')),
+        'registration-password');
+    await tester.enterText(
+        find.byKey(const Key('server-auth-confirm-password-field')),
+        'registration-password');
+    await tester.enterText(
+        find.byKey(const Key('server-auth-invite-code-field')), 'INVITE123');
+    await tester.tap(find.byKey(const Key('server-auth-submit-button')));
+    await tester.pumpAndSettle();
+    expect(provider.registerCalls, 1);
+    expect(provider.lastInviteCode, 'INVITE123');
+  });
+
+  testWidgets(
       'registration Next goes to confirmation instead of submitting login',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -866,6 +895,8 @@ class _AuthTestServer extends ServerProvider {
   int registerCalls = 0;
   String? lastUsername;
   String? lastPassword;
+  String? lastInviteCode;
+  bool inviteRequired = false;
   String? failure;
   Completer<String>? pending;
   int revision = 0;
@@ -874,6 +905,9 @@ class _AuthTestServer extends ServerProvider {
   int get contextRevision => revision;
 
   void emitChange() => notifyListeners();
+
+  @override
+  Future<bool> registrationRequiresInvite() async => inviteRequired;
 
   @override
   Future<String> login(String username, String password) async {
@@ -888,11 +922,16 @@ class _AuthTestServer extends ServerProvider {
   }
 
   @override
-  Future<String> register(String username, String password) async {
+  Future<String> register(
+    String username,
+    String password, {
+    String? inviteCode,
+  }) async {
     registerCalls++;
     revision++;
     lastUsername = username;
     lastPassword = password;
+    lastInviteCode = inviteCode;
     return 'user-1';
   }
 }

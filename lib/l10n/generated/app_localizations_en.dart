@@ -1827,6 +1827,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverRegister => 'Register';
 
   @override
+  String get serverInviteCode => 'Invitation code';
+
+  @override
+  String get serverInviteCodeHint =>
+      'Ask the server administrator for an invitation code';
+
+  @override
+  String get serverInviteCodeRequired => 'Enter the invitation code';
+
+  @override
+  String get serverInviteInvalid =>
+      'The invitation code is invalid or has already been used';
+
+  @override
   String get serverLogout => 'Sign out';
 
   @override
@@ -5101,6 +5115,20 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
 
   @override
   String get serverRegister => 'Register';
+
+  @override
+  String get serverInviteCode => 'Invitation code';
+
+  @override
+  String get serverInviteCodeHint =>
+      'Ask the server administrator for an invitation code';
+
+  @override
+  String get serverInviteCodeRequired => 'Enter the invitation code';
+
+  @override
+  String get serverInviteInvalid =>
+      'The invitation code is invalid or has already been used';
 
   @override
   String get serverLogout => 'Sign out';

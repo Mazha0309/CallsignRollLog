@@ -328,7 +328,22 @@ class ServerProvider with ChangeNotifier {
     }
   }
 
-  Future<String> register(String username, String password) async {
+  Future<bool> registrationRequiresInvite() async {
+    try {
+      final info = _serverInfo ?? await _ensureServerInfo();
+      return info.registrationInviteRequired;
+    } catch (_) {
+      // The registration dialog still opens; the server returns a clear
+      // invitation error if it is required.
+      return false;
+    }
+  }
+
+  Future<String> register(
+    String username,
+    String password, {
+    String? inviteCode,
+  }) async {
     _setBusy(true);
     try {
       final attempt = _beginAuthentication();
@@ -343,6 +358,7 @@ class ServerProvider with ChangeNotifier {
           password: password,
           deviceId: _deviceId,
         ),
+        inviteCode: inviteCode,
       );
       _ensureCurrentContext(attempt.revision, requestedApi);
       _applyAuth(session);

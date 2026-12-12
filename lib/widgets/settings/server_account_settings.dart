@@ -475,7 +475,7 @@ class _ServerAccountSettingsState extends State<ServerAccountSettings> {
             server.serverUrl == serverUrl &&
             server.accountId == accountId &&
             server.contextRevision == contextRevision,
-        onSubmit: (username, password) async {
+        onSubmit: (username, password, _) async {
           final attempt = server.login(username, password);
           // login advances its context synchronously before the first await.
           // Allow this attempt's own revision on failure/retry, not a later
@@ -511,17 +511,24 @@ class _ServerAccountSettingsState extends State<ServerAccountSettings> {
     final serverUrl = server.serverUrl;
     final accountId = server.accountId;
     var contextRevision = server.contextRevision;
+    final requiresInvite = await server.registrationRequiresInvite();
+    if (!mounted) return;
     final submitted = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => _CredentialsDialog(
         registration: true,
+        inviteRequired: requiresInvite,
         isCurrentContext: () =>
             server.serverUrl == serverUrl &&
             server.accountId == accountId &&
             server.contextRevision == contextRevision,
-        onSubmit: (username, password) async {
-          final attempt = server.register(username, password);
+        onSubmit: (username, password, inviteCode) async {
+          final attempt = server.register(
+            username,
+            password,
+            inviteCode: inviteCode,
+          );
           contextRevision = server.contextRevision;
           await attempt;
         },
@@ -966,11 +973,14 @@ class _CredentialsDialog extends StatefulWidget {
   const _CredentialsDialog(
       {required this.registration,
       required this.onSubmit,
-      required this.isCurrentContext});
+      required this.isCurrentContext,
+      this.inviteRequired = false});
 
   final bool registration;
-  final Future<void> Function(String username, String password) onSubmit;
+  final Future<void> Function(
+      String username, String password, String inviteCode) onSubmit;
   final bool Function() isCurrentContext;
+  final bool inviteRequired;
 
   @override
   State<_CredentialsDialog> createState() => _CredentialsDialogState();
@@ -981,9 +991,11 @@ class _CredentialsDialogState extends State<_CredentialsDialog> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
+  final _inviteController = TextEditingController();
   final _usernameFocus = FocusNode();
   final _passwordFocus = FocusNode();
   final _confirmFocus = FocusNode();
+  final _inviteFocus = FocusNode();
   bool _submitting = false;
   String? _error;
 
@@ -992,9 +1004,11 @@ class _CredentialsDialogState extends State<_CredentialsDialog> {
     _usernameController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
+    _inviteController.dispose();
     _usernameFocus.dispose();
     _passwordFocus.dispose();
     _confirmFocus.dispose();
+    _inviteFocus.dispose();
     super.dispose();
   }
 
@@ -1013,19 +1027,35 @@ class _CredentialsDialogState extends State<_CredentialsDialog> {
       await widget.onSubmit(
         _usernameController.text.trim(),
         _passwordController.text,
+        _inviteController.text.trim(),
       );
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _submitting = false;
+        final detail = widget.registration
+            ? _registrationErrorDetail(context, error)
+            : _errorDetail(error);
         _error = !widget.isCurrentContext()
             ? context.l10n.hubContextChanged
             : widget.registration
-                ? context.l10n.serverRegistrationFailed(_errorDetail(error))
-                : context.l10n.serverLoginFailed(_errorDetail(error));
+                ? context.l10n.serverRegistrationFailed(detail)
+                : context.l10n.serverLoginFailed(detail);
       });
     }
+  }
+
+  String _registrationErrorDetail(BuildContext context, Object error) {
+    if (error case ServerApiException(:final code)) {
+      if (code == 'REGISTRATION_INVITE_REQUIRED') {
+        return context.l10n.serverInviteCodeRequired;
+      }
+      if (code == 'REGISTRATION_INVITE_INVALID') {
+        return context.l10n.serverInviteInvalid;
+      }
+    }
+    return _errorDetail(error);
   }
 
   @override
@@ -1112,9 +1142,17 @@ class _CredentialsDialogState extends State<_CredentialsDialog> {
                       readOnly: _submitting,
                       autocorrect: false,
                       enableSuggestions: false,
-                      textInputAction: TextInputAction.done,
+                      textInputAction: widget.inviteRequired
+                          ? TextInputAction.next
+                          : TextInputAction.done,
                       onEditingComplete: () {},
-                      onFieldSubmitted: (_) => unawaited(_submit()),
+                      onFieldSubmitted: (_) {
+                        if (widget.inviteRequired) {
+                          _inviteFocus.requestFocus();
+                        } else {
+                          unawaited(_submit());
+                        }
+                      },
                       obscureText: true,
                       decoration: InputDecoration(
                         labelText: context.l10n.confirmNewPasswordLabel,
@@ -1124,6 +1162,29 @@ class _CredentialsDialogState extends State<_CredentialsDialog> {
                           ? context.l10n.passwordMismatch
                           : null,
                     ),
+                    if (widget.inviteRequired) ...[
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const Key('server-auth-invite-code-field'),
+                        controller: _inviteController,
+                        focusNode: _inviteFocus,
+                        readOnly: _submitting,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        textCapitalization: TextCapitalization.characters,
+                        textInputAction: TextInputAction.done,
+                        onEditingComplete: () {},
+                        onFieldSubmitted: (_) => unawaited(_submit()),
+                        decoration: InputDecoration(
+                          labelText: context.l10n.serverInviteCode,
+                          hintText: context.l10n.serverInviteCodeHint,
+                          border: const OutlineInputBorder(),
+                        ),
+                        validator: (value) => (value?.trim().isEmpty ?? true)
+                            ? context.l10n.serverInviteCodeRequired
+                            : null,
+                      ),
+                    ],
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 12),
