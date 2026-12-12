@@ -104,6 +104,17 @@ jobs:
           cargo install --locked flutter_rust_bridge_codegen
           --version "${FRB_CODEGEN_VERSION}"
 
+      - name: Cache cargo-expand
+        id: cargo-expand-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-expand
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-expand-1.0.127-rust-${{ env.RUST_VERSION }}
+
+      - name: Install cargo-expand
+        if: steps.cargo-expand-cache.outputs.cache-hit != 'true'
+        run: cargo install --locked cargo-expand --version 1.0.127
+
       - name: Verify generated sources
         run: |
           flutter gen-l10n
