@@ -964,7 +964,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldTime => 'Time';
 
   @override
-  String get logTimeInvalid => 'Enter a valid time (HH:mm)';
+  String get logTimeInvalid => 'Enter a valid time (HH:mm or yyyy-MM-dd HH:mm)';
+
+  @override
+  String get logTimePickDate => 'Pick a date';
 
   @override
   String get fieldRstSent => 'RST sent';
@@ -3459,6 +3462,74 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsCategoryWorkbench => 'Workbench';
 
   @override
+  String get settingsCategoryTime => 'Time & time zone';
+
+  @override
+  String get timeSettingsTitle => 'Time & time zone';
+
+  @override
+  String get timeSettingsHint =>
+      'Choose the time zone used for log times, and optionally calibrate the clock from an NTP server.';
+
+  @override
+  String get timeZoneSetting => 'Time zone';
+
+  @override
+  String timeZoneFollowSystemHint(String offset) {
+    return 'Follow the operating system time zone (currently $offset)';
+  }
+
+  @override
+  String timeZoneFixedHint(String offset) {
+    return 'Always show and enter times at $offset';
+  }
+
+  @override
+  String get timeZoneOffsetLabel => 'UTC offset';
+
+  @override
+  String get timeSourceNtp => 'Get time from an NTP server';
+
+  @override
+  String get timeSourceNtpHint =>
+      'Use a network time source instead of the device clock. Useful when the system clock is inaccurate.';
+
+  @override
+  String get timeSourceNtpUnsupported =>
+      'UDP NTP is not available on this platform; the system clock is used.';
+
+  @override
+  String get ntpServerLabel => 'NTP server';
+
+  @override
+  String get ntpServerHint => 'For example, ntp.aliyun.com';
+
+  @override
+  String get ntpServerRequired => 'Enter an NTP server address';
+
+  @override
+  String get ntpSyncNow => 'Sync now';
+
+  @override
+  String get ntpSyncing => 'Syncing…';
+
+  @override
+  String ntpSyncFailed(String error) {
+    return 'Sync failed: $error';
+  }
+
+  @override
+  String ntpLastSynced(String time, String seconds) {
+    return 'Last synced: $time, offset $seconds s';
+  }
+
+  @override
+  String get ntpNotSynced => 'Not synced yet; using the system clock';
+
+  @override
+  String get ntpUsingSystemTime => 'Using the system clock';
+
+  @override
   String get settingsCategoryController => 'Controller display';
 
   @override
@@ -4717,7 +4788,10 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
   String get fieldTime => 'Time';
 
   @override
-  String get logTimeInvalid => 'Enter a valid time (HH:mm)';
+  String get logTimeInvalid => 'Enter a valid time (HH:mm or yyyy-MM-dd HH:mm)';
+
+  @override
+  String get logTimePickDate => 'Pick a date';
 
   @override
   String get fieldRstSent => 'RST sent';

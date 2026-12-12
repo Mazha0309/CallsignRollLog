@@ -300,7 +300,8 @@
   "fieldControllerCallsign": "Controller callsign",
   "fieldCallsign": "Callsign",
   "fieldTime": "Time",
-  "logTimeInvalid": "Enter a valid time (HH:mm)",
+  "logTimeInvalid": "Enter a valid time (HH:mm or yyyy-MM-dd HH:mm)",
+  "logTimePickDate": "Pick a date",
   "fieldRstSent": "RST sent",
   "fieldRstRcvd": "RST received",
   "fieldQth": "QTH",
@@ -1457,6 +1458,56 @@
   "nextPage": "Next page",
   "settingsCategoryAppearance": "Appearance",
   "settingsCategoryWorkbench": "Workbench",
+  "settingsCategoryTime": "Time & time zone",
+  "timeSettingsTitle": "Time & time zone",
+  "timeSettingsHint": "Choose the time zone used for log times, and optionally calibrate the clock from an NTP server.",
+  "timeZoneSetting": "Time zone",
+  "timeZoneFollowSystemHint": "Follow the operating system time zone (currently {offset})",
+  "@timeZoneFollowSystemHint": {
+    "placeholders": {
+      "offset": {
+        "type": "String"
+      }
+    }
+  },
+  "timeZoneFixedHint": "Always show and enter times at {offset}",
+  "@timeZoneFixedHint": {
+    "placeholders": {
+      "offset": {
+        "type": "String"
+      }
+    }
+  },
+  "timeZoneOffsetLabel": "UTC offset",
+  "timeSourceNtp": "Get time from an NTP server",
+  "timeSourceNtpHint": "Use a network time source instead of the device clock. Useful when the system clock is inaccurate.",
+  "timeSourceNtpUnsupported": "UDP NTP is not available on this platform; the system clock is used.",
+  "ntpServerLabel": "NTP server",
+  "ntpServerHint": "For example, ntp.aliyun.com",
+  "ntpServerRequired": "Enter an NTP server address",
+  "ntpSyncNow": "Sync now",
+  "ntpSyncing": "Syncing…",
+  "ntpSyncFailed": "Sync failed: {error}",
+  "@ntpSyncFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "ntpLastSynced": "Last synced: {time}, offset {seconds} s",
+  "@ntpLastSynced": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "ntpNotSynced": "Not synced yet; using the system clock",
+  "ntpUsingSystemTime": "Using the system clock",
   "settingsCategoryController": "Controller display",
   "settingsCategoryServerAccount": "Server & account",
   "settingsCategoryApplication": "Application",

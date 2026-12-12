@@ -464,7 +464,8 @@
   "fieldControllerCallsign": "主控呼号",
   "fieldCallsign": "来台呼号",
   "fieldTime": "时间",
-  "logTimeInvalid": "请输入有效时间（HH:mm）",
+  "logTimeInvalid": "请输入有效时间（HH:mm 或 yyyy-MM-dd HH:mm）",
+  "logTimePickDate": "选择日期",
   "fieldRstSent": "RST 发",
   "fieldRstRcvd": "RST 收",
   "fieldQth": "QTH",
@@ -2156,6 +2157,56 @@
   "nextPage": "下一页",
   "settingsCategoryAppearance": "外观",
   "settingsCategoryWorkbench": "工作台",
+  "settingsCategoryTime": "时间与时区",
+  "timeSettingsTitle": "时间与时区",
+  "timeSettingsHint": "选择记录时间使用的时区，并可选用 NTP 网络时间校准本机时钟。",
+  "timeZoneSetting": "时区",
+  "timeZoneFollowSystemHint": "跟随操作系统时区（当前 {offset}）",
+  "@timeZoneFollowSystemHint": {
+    "placeholders": {
+      "offset": {
+        "type": "String"
+      }
+    }
+  },
+  "timeZoneFixedHint": "固定使用 {offset} 显示和录入时间",
+  "@timeZoneFixedHint": {
+    "placeholders": {
+      "offset": {
+        "type": "String"
+      }
+    }
+  },
+  "timeZoneOffsetLabel": "UTC 偏移",
+  "timeSourceNtp": "从 NTP 服务器获取时间",
+  "timeSourceNtpHint": "使用网络时间源而非本机系统时钟；适合系统时间不准确的环境。",
+  "timeSourceNtpUnsupported": "当前平台不支持 UDP NTP，将使用系统时间。",
+  "ntpServerLabel": "NTP 服务器",
+  "ntpServerHint": "例如 ntp.aliyun.com",
+  "ntpServerRequired": "请输入 NTP 服务器地址",
+  "ntpSyncNow": "立即同步",
+  "ntpSyncing": "正在同步…",
+  "ntpSyncFailed": "同步失败：{error}",
+  "@ntpSyncFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "ntpLastSynced": "上次同步：{time}，偏差 {seconds} 秒",
+  "@ntpLastSynced": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "ntpNotSynced": "尚未同步，当前使用系统时间",
+  "ntpUsingSystemTime": "当前使用系统时间",
   "settingsCategoryController": "主控屏",
   "settingsCategoryServerAccount": "服务器与账户",
   "settingsCategoryApplication": "应用",

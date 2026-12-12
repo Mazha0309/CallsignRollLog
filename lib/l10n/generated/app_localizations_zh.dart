@@ -904,7 +904,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fieldTime => '时间';
 
   @override
-  String get logTimeInvalid => '请输入有效时间（HH:mm）';
+  String get logTimeInvalid => '请输入有效时间（HH:mm 或 yyyy-MM-dd HH:mm）';
+
+  @override
+  String get logTimePickDate => '选择日期';
 
   @override
   String get fieldRstSent => 'RST 发';
@@ -3266,6 +3269,71 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsCategoryWorkbench => '工作台';
 
   @override
+  String get settingsCategoryTime => '时间与时区';
+
+  @override
+  String get timeSettingsTitle => '时间与时区';
+
+  @override
+  String get timeSettingsHint => '选择记录时间使用的时区，并可选用 NTP 网络时间校准本机时钟。';
+
+  @override
+  String get timeZoneSetting => '时区';
+
+  @override
+  String timeZoneFollowSystemHint(String offset) {
+    return '跟随操作系统时区（当前 $offset）';
+  }
+
+  @override
+  String timeZoneFixedHint(String offset) {
+    return '固定使用 $offset 显示和录入时间';
+  }
+
+  @override
+  String get timeZoneOffsetLabel => 'UTC 偏移';
+
+  @override
+  String get timeSourceNtp => '从 NTP 服务器获取时间';
+
+  @override
+  String get timeSourceNtpHint => '使用网络时间源而非本机系统时钟；适合系统时间不准确的环境。';
+
+  @override
+  String get timeSourceNtpUnsupported => '当前平台不支持 UDP NTP，将使用系统时间。';
+
+  @override
+  String get ntpServerLabel => 'NTP 服务器';
+
+  @override
+  String get ntpServerHint => '例如 ntp.aliyun.com';
+
+  @override
+  String get ntpServerRequired => '请输入 NTP 服务器地址';
+
+  @override
+  String get ntpSyncNow => '立即同步';
+
+  @override
+  String get ntpSyncing => '正在同步…';
+
+  @override
+  String ntpSyncFailed(String error) {
+    return '同步失败：$error';
+  }
+
+  @override
+  String ntpLastSynced(String time, String seconds) {
+    return '上次同步：$time，偏差 $seconds 秒';
+  }
+
+  @override
+  String get ntpNotSynced => '尚未同步，当前使用系统时间';
+
+  @override
+  String get ntpUsingSystemTime => '当前使用系统时间';
+
+  @override
   String get settingsCategoryController => '主控屏';
 
   @override
@@ -4456,7 +4524,10 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get fieldTime => '时间';
 
   @override
-  String get logTimeInvalid => '请输入有效时间（HH:mm）';
+  String get logTimeInvalid => '请输入有效时间（HH:mm 或 yyyy-MM-dd HH:mm）';
+
+  @override
+  String get logTimePickDate => '选择日期';
 
   @override
   String get fieldRstSent => 'RST 发';

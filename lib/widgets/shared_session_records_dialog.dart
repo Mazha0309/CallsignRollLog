@@ -167,14 +167,17 @@ class _SharedSessionRecordsDialogState
       return;
     }
     final value = _value(edited);
-    // The editor displays HH:mm. Preserve the original instant if the user did
-    // not change it; otherwise use the record's date, not today's date.
-    value['time'] =
-        edited.time == formatLogTimeForDisplay(original.time) && row != null
-            ? original.time
-            : normalizeLogTimeForStorage(edited.time,
-                reference: DateTime.tryParse(original.time) ??
-                    DateTime.tryParse(original.createdAt));
+    // The editor displays a complete date and time. Preserve the original
+    // instant if the user did not change it; otherwise use the record's date,
+    // not today's date.
+    final unchangedTime =
+        edited.time == formatLogTimeForDisplay(original.time) ||
+            edited.time == formatLogTimeForInput(original.time);
+    value['time'] = unchangedTime && row != null
+        ? original.time
+        : normalizeLogTimeForStorage(edited.time,
+            reference: DateTime.tryParse(original.time) ??
+                DateTime.tryParse(original.createdAt));
     if (row != null) {
       final before = _value(original);
       value.removeWhere((key, next) => before[key] == next);

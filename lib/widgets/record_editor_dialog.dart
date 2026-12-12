@@ -90,7 +90,7 @@ class _RecordEditorDialogState extends State<RecordEditorDialog> {
   }
 
   static String _initialText(LogEntry log, String field) => switch (field) {
-        'time' => formatLogTimeForDisplay(log.time),
+        'time' => formatLogTimeForInput(log.time),
         'controller' => log.controller,
         'callsign' => log.callsign,
         'rstSent' => log.report,
@@ -165,7 +165,7 @@ class _RecordEditorDialogState extends State<RecordEditorDialog> {
                   _buildField(
                     field: 'time',
                     label: context.l10n.fieldTime,
-                    width: isNarrow ? null : 140,
+                    width: isNarrow ? null : 210,
                     validator: (value) => isValidLogTimeInput(value ?? '')
                         ? null
                         : context.l10n.logTimeInvalid,

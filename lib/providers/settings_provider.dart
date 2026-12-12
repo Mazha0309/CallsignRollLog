@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:openlogtool/config/app_config.dart';
 import 'package:openlogtool/models/controller_display.dart';
 import 'package:openlogtool/models/export_settings.dart';
 import 'package:openlogtool/services/key_value_store.dart';
+import 'package:openlogtool/services/ntp_client.dart' as ntp;
+import 'package:openlogtool/utils/app_clock.dart';
 
 enum AppLocalePreference { system, simplifiedChinese, english }
 
@@ -28,10 +31,24 @@ class SettingsProvider with ChangeNotifier {
   static const String _appLocalePreferenceKey = 'appLocalePreference';
   static const String _tablePageSizeKey = 'tablePageSize';
   static const String _interfaceScaleKey = 'interfaceScalePercent';
+  static const String _timeZoneModeKey = 'timeZoneMode';
+  static const String _fixedUtcOffsetMinutesKey = 'fixedUtcOffsetMinutes';
+  static const String _timeSourceModeKey = 'timeSourceMode';
+  static const String _ntpServerKey = 'ntpServer';
   static const int minInterfaceScale = 80;
   static const int maxInterfaceScale = 150;
+  static const int minUtcOffsetMinutes = -12 * 60;
+  static const int maxUtcOffsetMinutes = 14 * 60;
+  static const int utcOffsetStepMinutes = 15;
+  static const String defaultNtpServer = 'ntp.aliyun.com';
 
   static const List<int> tablePageSizeOptions = [5, 10, 15, 20, 25];
+  static final List<int> utcOffsetOptions = List<int>.unmodifiable([
+    for (var minutes = minUtcOffsetMinutes;
+        minutes <= maxUtcOffsetMinutes;
+        minutes += utcOffsetStepMinutes)
+      minutes,
+  ]);
 
   Color _themeColor = const Color(0xFF2196F3);
   bool _isDarkMode = false;
@@ -49,12 +66,23 @@ class SettingsProvider with ChangeNotifier {
   AppLocalePreference _appLocalePreference = AppLocalePreference.system;
   int _tablePageSize = 10;
   int _interfaceScalePercent = 100;
+  TimeZoneMode _timeZoneMode = TimeZoneMode.system;
+  int _fixedUtcOffsetMinutes = 0;
+  TimeSourceMode _timeSourceMode = TimeSourceMode.system;
+  String _ntpServer = defaultNtpServer;
+  bool _ntpSyncing = false;
+  String? _ntpError;
+  DateTime? _ntpLastSyncAt;
+  Duration _ntpOffset = Duration.zero;
+  Timer? _ntpTimer;
+  var _timeSettingsRevision = 0;
   int _scaleRevision = 0;
   Future<void> _scaleSave = Future<void>.value();
   ControllerDisplayPreferences _controllerDisplayPreferences =
       const ControllerDisplayPreferences();
   final Future<KeyValueStore> Function() _preferencesLoader;
   final Future<List<String>> Function() _systemFontsLoader;
+  final Future<ntp.NtpSyncResult> Function(String server)? _ntpSyncLoader;
   var _localePreferenceRevision = 0;
   var _disposed = false;
 
@@ -75,6 +103,22 @@ class SettingsProvider with ChangeNotifier {
   int get tablePageSize => _tablePageSize;
   int get interfaceScalePercent => _interfaceScalePercent;
   double get interfaceScale => _interfaceScalePercent / 100;
+  TimeZoneMode get timeZoneMode => _timeZoneMode;
+  bool get followSystemTimeZone => _timeZoneMode == TimeZoneMode.system;
+  int get fixedUtcOffsetMinutes => _fixedUtcOffsetMinutes;
+  String get effectiveTimeZoneLabel => AppClock.instance.displayZoneLabel;
+  String get systemTimeZoneOffsetLabel => AppClock.instance.systemZoneLabel;
+  int get systemUtcOffsetMinutes => _roundUtcOffset(
+        DateTime.now().timeZoneOffset.inMinutes,
+      );
+  TimeSourceMode get timeSourceMode => _timeSourceMode;
+  bool get useNtpTime => _timeSourceMode == TimeSourceMode.ntp;
+  bool get ntpSupported => ntp.isNtpSupported;
+  String get ntpServer => _ntpServer;
+  bool get ntpSyncing => _ntpSyncing;
+  String? get ntpError => _ntpError;
+  DateTime? get ntpLastSyncAt => _ntpLastSyncAt;
+  Duration get ntpOffset => _ntpOffset;
   Locale? get locale => switch (_appLocalePreference) {
         AppLocalePreference.system => null,
         AppLocalePreference.simplifiedChinese => const Locale('zh', 'CN'),
@@ -86,14 +130,17 @@ class SettingsProvider with ChangeNotifier {
   SettingsProvider({
     Future<KeyValueStore> Function()? preferencesLoader,
     Future<List<String>> Function()? systemFontsLoader,
+    Future<ntp.NtpSyncResult> Function(String server)? ntpSyncLoader,
   })  : _preferencesLoader = preferencesLoader ?? openKeyValueStore,
-        _systemFontsLoader = systemFontsLoader ?? AppConfig.getSystemFonts {
+        _systemFontsLoader = systemFontsLoader ?? AppConfig.getSystemFonts,
+        _ntpSyncLoader = ntpSyncLoader {
     _loadSettings();
   }
 
   Future<void> _loadSettings() async {
     final localePreferenceRevision = _localePreferenceRevision;
     final scaleRevision = _scaleRevision;
+    final timeSettingsRevision = _timeSettingsRevision;
     final prefs = await _preferencesLoader();
     if (_disposed) return;
     final storedScale = await prefs.get(_interfaceScaleKey);
@@ -168,6 +215,31 @@ class SettingsProvider with ChangeNotifier {
         tablePageSizeOptions.contains(storedTablePageSize)) {
       _tablePageSize = storedTablePageSize;
     }
+
+    final storedTimeZoneMode = await prefs.getString(_timeZoneModeKey);
+    final storedUtcOffset = await prefs.getInt(_fixedUtcOffsetMinutesKey);
+    final storedTimeSourceMode = await prefs.getString(_timeSourceModeKey);
+    final storedNtpServer = await prefs.getString(_ntpServerKey);
+    if (_timeSettingsRevision == timeSettingsRevision) {
+      _timeZoneMode = TimeZoneMode.values.firstWhere(
+        (mode) => mode.name == storedTimeZoneMode,
+        orElse: () => TimeZoneMode.system,
+      );
+      if (storedUtcOffset != null) {
+        _fixedUtcOffsetMinutes = _roundUtcOffset(storedUtcOffset);
+      }
+      _timeSourceMode = TimeSourceMode.values.firstWhere(
+        (mode) => mode.name == storedTimeSourceMode,
+        orElse: () => TimeSourceMode.system,
+      );
+      if (_timeSourceMode == TimeSourceMode.ntp && !ntp.isNtpSupported) {
+        _timeSourceMode = TimeSourceMode.system;
+      }
+      if (storedNtpServer != null && storedNtpServer.trim().isNotEmpty) {
+        _ntpServer = storedNtpServer.trim();
+      }
+      _applyClockSettings();
+    }
     final controllerPreferencesJson =
         await prefs.getString(controllerDisplayPreferencesStorageKey);
     if (controllerPreferencesJson != null) {
@@ -181,6 +253,13 @@ class SettingsProvider with ChangeNotifier {
     }
 
     notifyListeners();
+
+    if (!_disposed &&
+        _timeSourceMode == TimeSourceMode.ntp &&
+        ntp.isNtpSupported) {
+      _startNtpTimer();
+      unawaited(syncNtpTime());
+    }
 
     final availableFonts = await _systemFontsLoader();
     if (_disposed) return;
@@ -295,6 +374,119 @@ class SettingsProvider with ChangeNotifier {
     await _scaleSave;
   }
 
+  Future<void> setFollowSystemTimeZone(bool follow) async {
+    final mode = follow ? TimeZoneMode.system : TimeZoneMode.fixed;
+    if (_timeZoneMode == mode) return;
+    _timeSettingsRevision++;
+    _timeZoneMode = mode;
+    if (!follow && _fixedUtcOffsetMinutes == 0) {
+      _fixedUtcOffsetMinutes = systemUtcOffsetMinutes;
+    }
+    _applyClockSettings();
+    notifyListeners();
+    await _saveSetting(_timeZoneModeKey, mode.name);
+    if (!follow) {
+      await _saveSetting(_fixedUtcOffsetMinutesKey, _fixedUtcOffsetMinutes);
+    }
+  }
+
+  Future<void> setFixedUtcOffsetMinutes(int minutes) async {
+    final next = _roundUtcOffset(minutes);
+    if (_fixedUtcOffsetMinutes == next && _timeZoneMode == TimeZoneMode.fixed) {
+      return;
+    }
+    _timeSettingsRevision++;
+    _timeZoneMode = TimeZoneMode.fixed;
+    _fixedUtcOffsetMinutes = next;
+    _applyClockSettings();
+    notifyListeners();
+    await _saveSetting(_timeZoneModeKey, TimeZoneMode.fixed.name);
+    await _saveSetting(_fixedUtcOffsetMinutesKey, next);
+  }
+
+  Future<void> setUseNtpTime(bool enabled) async {
+    if (enabled && !ntp.isNtpSupported) return;
+    final mode = enabled ? TimeSourceMode.ntp : TimeSourceMode.system;
+    if (_timeSourceMode == mode) return;
+    _timeSettingsRevision++;
+    _timeSourceMode = mode;
+    if (enabled) {
+      _startNtpTimer();
+      unawaited(syncNtpTime());
+    } else {
+      _stopNtpTimer();
+    }
+    _applyClockSettings();
+    notifyListeners();
+    await _saveSetting(_timeSourceModeKey, mode.name);
+  }
+
+  Future<void> setNtpServer(String server) async {
+    final normalized = server.trim();
+    if (normalized.isEmpty || normalized == _ntpServer) return;
+    _timeSettingsRevision++;
+    _ntpServer = normalized;
+    _ntpError = null;
+    notifyListeners();
+    await _saveSetting(_ntpServerKey, normalized);
+    if (_timeSourceMode == TimeSourceMode.ntp) {
+      unawaited(syncNtpTime());
+    }
+  }
+
+  Future<void> syncNtpTime() async {
+    if (_ntpSyncing || _disposed) return;
+    _ntpSyncing = true;
+    _ntpError = null;
+    notifyListeners();
+    try {
+      final loader = _ntpSyncLoader ?? ntp.syncNtpTime;
+      final result = await loader(_ntpServer);
+      if (_disposed) return;
+      _ntpOffset = result.offset;
+      _ntpLastSyncAt = DateTime.now().toUtc();
+    } catch (error) {
+      if (_disposed) return;
+      _ntpError = '$error';
+    } finally {
+      if (!_disposed) {
+        _ntpSyncing = false;
+        _applyClockSettings();
+        notifyListeners();
+      }
+    }
+  }
+
+  void _startNtpTimer() {
+    _ntpTimer?.cancel();
+    _ntpTimer = Timer.periodic(const Duration(minutes: 30), (_) {
+      if (!_disposed && _timeSourceMode == TimeSourceMode.ntp) {
+        unawaited(syncNtpTime());
+      }
+    });
+  }
+
+  void _stopNtpTimer() {
+    _ntpTimer?.cancel();
+    _ntpTimer = null;
+  }
+
+  void _applyClockSettings() {
+    final clock = AppClock.instance;
+    clock.followSystemTimeZone = _timeZoneMode == TimeZoneMode.system;
+    clock.fixedUtcOffsetMinutes = _fixedUtcOffsetMinutes;
+    clock.useNtpTime = _timeSourceMode == TimeSourceMode.ntp;
+    clock.ntpOffset = _ntpOffset;
+  }
+
+  static int _roundUtcOffset(int minutes) {
+    final clamped =
+        minutes.clamp(minUtcOffsetMinutes, maxUtcOffsetMinutes).toInt();
+    final rounded =
+        (clamped / utcOffsetStepMinutes).round() * utcOffsetStepMinutes;
+    return rounded.clamp(minUtcOffsetMinutes, maxUtcOffsetMinutes).toInt();
+  }
+
   Future<void> setControllerDisplayPreferences(
     ControllerDisplayPreferences preferences,
   ) async {
@@ -328,6 +520,8 @@ class SettingsProvider with ChangeNotifier {
 
   Future<void> resetToDefaults() async {
     _localePreferenceRevision += 1;
+    _timeSettingsRevision += 1;
+    _stopNtpTimer();
     await setInterfaceScalePercent(100);
     _themeColor = const Color(0xFF2196F3);
     _isDarkMode = false;
@@ -343,6 +537,15 @@ class SettingsProvider with ChangeNotifier {
     _tablePageSize = 10;
     _duplicateCallsignWarningEnabled = true;
     _controllerDisplayPreferences = const ControllerDisplayPreferences();
+    _timeZoneMode = TimeZoneMode.system;
+    _fixedUtcOffsetMinutes = 0;
+    _timeSourceMode = TimeSourceMode.system;
+    _ntpServer = defaultNtpServer;
+    _ntpSyncing = false;
+    _ntpError = null;
+    _ntpLastSyncAt = null;
+    _ntpOffset = Duration.zero;
+    AppClock.instance.reset();
 
     final prefs = await _preferencesLoader();
     await prefs.remove(_themeColorKey);
@@ -360,6 +563,10 @@ class SettingsProvider with ChangeNotifier {
     await prefs.remove(_duplicateCallsignWarningKey);
     await prefs.remove(_autoAppendPowerWKey);
     await prefs.remove(controllerDisplayPreferencesStorageKey);
+    await prefs.remove(_timeZoneModeKey);
+    await prefs.remove(_fixedUtcOffsetMinutesKey);
+    await prefs.remove(_timeSourceModeKey);
+    await prefs.remove(_ntpServerKey);
 
     notifyListeners();
   }
@@ -367,6 +574,7 @@ class SettingsProvider with ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _stopNtpTimer();
     super.dispose();
   }
 }

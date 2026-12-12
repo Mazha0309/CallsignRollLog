@@ -14,12 +14,14 @@ import 'package:openlogtool/widgets/settings/layout_settings.dart';
 import 'package:openlogtool/widgets/settings/server_account_settings.dart';
 import 'package:openlogtool/widgets/settings/settings_ui.dart';
 import 'package:openlogtool/widgets/settings/theme_settings.dart';
+import 'package:openlogtool/widgets/settings/time_settings.dart';
 import 'package:openlogtool/widgets/theme_color_picker_dialog.dart';
 import 'package:provider/provider.dart';
 
 enum _SettingsCategory {
   appearance,
   workbench,
+  time,
   controller,
   ai,
   serverAccount,
@@ -30,6 +32,7 @@ extension on _SettingsCategory {
   IconData get icon => switch (this) {
         _SettingsCategory.appearance => Icons.palette_outlined,
         _SettingsCategory.workbench => Icons.dashboard_customize_outlined,
+        _SettingsCategory.time => Icons.schedule_outlined,
         _SettingsCategory.controller => Icons.cast_outlined,
         _SettingsCategory.ai => Icons.auto_awesome_outlined,
         _SettingsCategory.serverAccount => Icons.cloud_outlined,
@@ -39,6 +42,7 @@ extension on _SettingsCategory {
   String label(BuildContext context) => switch (this) {
         _SettingsCategory.appearance => context.l10n.settingsCategoryAppearance,
         _SettingsCategory.workbench => context.l10n.settingsCategoryWorkbench,
+        _SettingsCategory.time => context.l10n.settingsCategoryTime,
         _SettingsCategory.controller => context.l10n.settingsCategoryController,
         _SettingsCategory.ai => context.l10n.settingsCategoryAi,
         _SettingsCategory.serverAccount =>
@@ -50,6 +54,7 @@ extension on _SettingsCategory {
   String description(BuildContext context) => switch (this) {
         _SettingsCategory.appearance => context.l10n.settingsAppearanceHint,
         _SettingsCategory.workbench => context.l10n.layoutSettingsHint,
+        _SettingsCategory.time => context.l10n.timeSettingsHint,
         _SettingsCategory.controller =>
           context.l10n.controllerDisplaySettingsHint,
         _SettingsCategory.ai => context.l10n.aiSettingsDescription,
@@ -327,6 +332,7 @@ class SettingsPanelState extends State<SettingsPanel> {
             isNarrow: compact,
             cardPadding: cardPadding,
           ),
+        _SettingsCategory.time => TimeSettings(cardPadding: cardPadding),
         _SettingsCategory.controller =>
           ControllerDisplaySettings(cardPadding: cardPadding),
         _SettingsCategory.ai => AiRecognitionSettings(cardPadding: cardPadding),

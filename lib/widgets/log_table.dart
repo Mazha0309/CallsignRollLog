@@ -118,7 +118,7 @@ class _LogTableState extends State<LogTable> {
       _editingSaveInProgress = false;
       _controllers = {
         'time': TextEditingController(
-          text: formatLogTimeForDisplay(log.time),
+          text: formatLogTimeForInput(log.time),
         ),
         'controller': TextEditingController(text: log.controller),
         'callsign': TextEditingController(text: log.callsign),
@@ -1372,7 +1372,7 @@ class _LogTableState extends State<LogTable> {
           DataCell(
             isEditing
                 ? SizedBox(
-                    width: 100,
+                    width: 190,
                     child: TextField(
                       controller: _controllers['time'],
                       style: const TextStyle(fontSize: 13),

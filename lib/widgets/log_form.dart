@@ -20,6 +20,7 @@ import 'package:openlogtool/utils/dictionary_ranking.dart';
 import 'package:openlogtool/utils/dictionary_usage_store.dart';
 import 'package:openlogtool/utils/field_format_suggestions.dart';
 import 'package:openlogtool/utils/ime_safe_upper_case_formatter.dart';
+import 'package:openlogtool/utils/app_clock.dart';
 import 'package:openlogtool/utils/log_time.dart';
 import 'package:openlogtool/utils/power_normalizer.dart';
 import 'package:openlogtool/services/ai_candidate_guard.dart';
@@ -941,6 +942,40 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
 
   String _displayLiveDraftTime(String value) {
     return formatLogTimeForDisplay(value);
+  }
+
+  Future<void> _pickLogDate() async {
+    final current = parseLogTimeForPicker(
+      _timeController.text,
+      fallback: AppClock.instance.now(),
+    );
+    if (current == null) return;
+    FocusScope.of(context).unfocus();
+    final firstDate = DateTime(2000);
+    final lastDate = DateTime(2100);
+    var initialDate = DateTime(current.year, current.month, current.day);
+    if (initialDate.isBefore(firstDate)) initialDate = firstDate;
+    if (initialDate.isAfter(lastDate)) initialDate = lastDate;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      helpText: context.l10n.logTimePickDate,
+    );
+    if (picked == null || !mounted) return;
+    final value = DateTime(
+      picked.year,
+      picked.month,
+      picked.day,
+      current.hour,
+      current.minute,
+    );
+    final text = formatLogTimeInputValue(value);
+    _timeController.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 
   void _unfocusDraftFields() {
@@ -2022,6 +2057,21 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
                           textInputAction: TextInputAction.next,
                           focusNode: _draftFocusNodes['time'],
                           enabled: fieldEnabled('time'),
+                          suffixIcon: IconButton(
+                            key: const Key('log-time-date-picker'),
+                            tooltip: context.l10n.logTimePickDate,
+                            visualDensity: VisualDensity.compact,
+                            onPressed:
+                                fieldEnabled('time') ? _pickLogDate : null,
+                            icon: const Icon(
+                              Icons.calendar_month_outlined,
+                              size: 19,
+                            ),
+                          ),
+                          suffixIconConstraints: const BoxConstraints(
+                            minWidth: 34,
+                            minHeight: 34,
+                          ),
                         ),
                       ),
                       SizedBox(
@@ -2291,6 +2341,8 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
     bool isCompact = false,
     FocusNode? focusNode,
     bool enabled = true,
+    Widget? suffixIcon,
+    BoxConstraints? suffixIconConstraints,
   }) {
     return TextFormField(
       key: key,
@@ -2304,6 +2356,8 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
         isDense: true,
         contentPadding:
             EdgeInsets.symmetric(horizontal: 12, vertical: isCompact ? 10 : 14),
+        suffixIcon: suffixIcon,
+        suffixIconConstraints: suffixIconConstraints,
       ),
       keyboardType: keyboardType,
       validator: validator,

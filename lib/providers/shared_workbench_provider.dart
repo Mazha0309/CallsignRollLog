@@ -171,8 +171,7 @@ class SharedWorkbenchProvider extends LogProvider {
   }
 
   Map<String, Object?> _value(LogEntry row, {LogEntry? original}) => {
-        'time': original != null &&
-                row.time == formatLogTimeForDisplay(original.time)
+        'time': original != null && _timeUnchanged(row, original)
             ? original.time
             : normalizeLogTimeForStorage(row.time,
                 reference: DateTime.tryParse(original?.time ?? row.time) ??
@@ -188,6 +187,10 @@ class SharedWorkbenchProvider extends LogProvider {
         'height': row.height,
         'remarks': row.remarks,
       };
+
+  bool _timeUnchanged(LogEntry row, LogEntry original) =>
+      row.time == formatLogTimeForDisplay(original.time) ||
+      row.time == formatLogTimeForInput(original.time);
 
   Future<void> _mutate(String operation, LogEntry row,
       [LogEntry? original]) async {

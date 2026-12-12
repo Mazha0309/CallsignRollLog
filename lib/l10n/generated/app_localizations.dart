@@ -1753,8 +1753,14 @@ abstract class AppLocalizations {
   /// No description provided for @logTimeInvalid.
   ///
   /// In zh, this message translates to:
-  /// **'请输入有效时间（HH:mm）'**
+  /// **'请输入有效时间（HH:mm 或 yyyy-MM-dd HH:mm）'**
   String get logTimeInvalid;
+
+  /// No description provided for @logTimePickDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择日期'**
+  String get logTimePickDate;
 
   /// No description provided for @fieldRstSent.
   ///
@@ -5926,6 +5932,120 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'工作台'**
   String get settingsCategoryWorkbench;
+
+  /// No description provided for @settingsCategoryTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'时间与时区'**
+  String get settingsCategoryTime;
+
+  /// No description provided for @timeSettingsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'时间与时区'**
+  String get timeSettingsTitle;
+
+  /// No description provided for @timeSettingsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择记录时间使用的时区，并可选用 NTP 网络时间校准本机时钟。'**
+  String get timeSettingsHint;
+
+  /// No description provided for @timeZoneSetting.
+  ///
+  /// In zh, this message translates to:
+  /// **'时区'**
+  String get timeZoneSetting;
+
+  /// No description provided for @timeZoneFollowSystemHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随操作系统时区（当前 {offset}）'**
+  String timeZoneFollowSystemHint(String offset);
+
+  /// No description provided for @timeZoneFixedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'固定使用 {offset} 显示和录入时间'**
+  String timeZoneFixedHint(String offset);
+
+  /// No description provided for @timeZoneOffsetLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'UTC 偏移'**
+  String get timeZoneOffsetLabel;
+
+  /// No description provided for @timeSourceNtp.
+  ///
+  /// In zh, this message translates to:
+  /// **'从 NTP 服务器获取时间'**
+  String get timeSourceNtp;
+
+  /// No description provided for @timeSourceNtpHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用网络时间源而非本机系统时钟；适合系统时间不准确的环境。'**
+  String get timeSourceNtpHint;
+
+  /// No description provided for @timeSourceNtpUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前平台不支持 UDP NTP，将使用系统时间。'**
+  String get timeSourceNtpUnsupported;
+
+  /// No description provided for @ntpServerLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'NTP 服务器'**
+  String get ntpServerLabel;
+
+  /// No description provided for @ntpServerHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如 ntp.aliyun.com'**
+  String get ntpServerHint;
+
+  /// No description provided for @ntpServerRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入 NTP 服务器地址'**
+  String get ntpServerRequired;
+
+  /// No description provided for @ntpSyncNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即同步'**
+  String get ntpSyncNow;
+
+  /// No description provided for @ntpSyncing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在同步…'**
+  String get ntpSyncing;
+
+  /// No description provided for @ntpSyncFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步失败：{error}'**
+  String ntpSyncFailed(String error);
+
+  /// No description provided for @ntpLastSynced.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次同步：{time}，偏差 {seconds} 秒'**
+  String ntpLastSynced(String time, String seconds);
+
+  /// No description provided for @ntpNotSynced.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未同步，当前使用系统时间'**
+  String get ntpNotSynced;
+
+  /// No description provided for @ntpUsingSystemTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前使用系统时间'**
+  String get ntpUsingSystemTime;
 
   /// No description provided for @settingsCategoryController.
   ///
