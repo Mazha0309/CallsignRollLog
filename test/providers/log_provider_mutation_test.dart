@@ -418,6 +418,166 @@ void main() {
     expect(provider.mutationBlockReason(provider.logs.single), isNull);
     provider.dispose();
   });
+
+  test('redo re-deletes the restored record and can be undone again', () async {
+    var deleteCalls = 0;
+    var rows = [
+      _bridgeLog(
+        id: 'deleted',
+        sessionId: 'session-a',
+        time: '2026-07-13T11:00:00Z',
+      ),
+    ];
+    final provider = LogProvider(
+      sessionListLoader: () async => [_session('session-a')],
+      sessionLogPageLoader: (_, __, ___) async => rows,
+      logDeleter: (syncId) async {
+        deleteCalls += 1;
+        rows = rows.where((row) => row.syncId != syncId).toList();
+      },
+      logRestorer: (syncId) async {
+        final restored = _bridgeLog(
+          id: syncId,
+          sessionId: 'session-a',
+          time: '2026-07-13T11:00:00Z',
+        );
+        rows = [restored];
+        return restored;
+      },
+    );
+    await provider.reloadForSession('session-a');
+
+    await provider.deleteLogById('deleted');
+    expect(provider.canUndo, isTrue);
+    expect(provider.canRedo, isFalse);
+
+    await provider.undoLastLog();
+    expect(provider.logs.map((log) => log.id), ['deleted']);
+    expect(provider.canUndo, isFalse);
+    expect(provider.canRedo, isTrue);
+
+    await provider.redoLastLog();
+    expect(provider.logs, isEmpty);
+    expect(deleteCalls, 2);
+    expect(provider.canUndo, isTrue);
+    expect(provider.canRedo, isFalse);
+    provider.dispose();
+  });
+
+  test('failed redo keeps the restored record available to retry', () async {
+    var failDelete = false;
+    var rows = [
+      _bridgeLog(
+        id: 'deleted',
+        sessionId: 'session-a',
+        time: '2026-07-13T11:00:00Z',
+      ),
+    ];
+    final provider = LogProvider(
+      sessionListLoader: () async => [_session('session-a')],
+      sessionLogPageLoader: (_, __, ___) async => rows,
+      logDeleter: (syncId) async {
+        if (failDelete) throw StateError('redo failed');
+        rows = rows.where((row) => row.syncId != syncId).toList();
+      },
+      logRestorer: (syncId) async {
+        final restored = _bridgeLog(
+          id: syncId,
+          sessionId: 'session-a',
+          time: '2026-07-13T11:00:00Z',
+        );
+        rows = [restored];
+        return restored;
+      },
+    );
+    await provider.reloadForSession('session-a');
+    await provider.deleteLogById('deleted');
+    await provider.undoLastLog();
+
+    failDelete = true;
+    await expectLater(provider.redoLastLog(), throwsA(isA<StateError>()));
+
+    expect(provider.logs.map((log) => log.id), ['deleted']);
+    expect(provider.canUndo, isFalse);
+    expect(provider.canRedo, isTrue);
+    provider.dispose();
+  });
+
+  test('a new deletion clears redo history', () async {
+    var rows = [
+      _bridgeLog(
+        id: 'first',
+        sessionId: 'session-a',
+        time: '2026-07-13T10:00:00Z',
+      ),
+      _bridgeLog(
+        id: 'second',
+        sessionId: 'session-a',
+        time: '2026-07-13T11:00:00Z',
+      ),
+    ];
+    final provider = LogProvider(
+      sessionListLoader: () async => [_session('session-a')],
+      sessionLogPageLoader: (_, __, ___) async => rows,
+      logDeleter: (syncId) async {
+        rows = rows.where((row) => row.syncId != syncId).toList();
+      },
+      logRestorer: (syncId) async {
+        final restored = _bridgeLog(
+          id: syncId,
+          sessionId: 'session-a',
+          time: '2026-07-13T10:00:00Z',
+        );
+        rows = [...rows, restored];
+        return restored;
+      },
+    );
+    await provider.reloadForSession('session-a');
+
+    await provider.deleteLogById('first');
+    await provider.undoLastLog();
+    expect(provider.canRedo, isTrue);
+
+    await provider.deleteLogById('second');
+    expect(provider.canRedo, isFalse);
+    expect(provider.canUndo, isTrue);
+    provider.dispose();
+  });
+
+  test('switching sessions clears undo and redo history', () async {
+    var rows = [
+      _bridgeLog(
+        id: 'deleted',
+        sessionId: 'session-a',
+        time: '2026-07-13T11:00:00Z',
+      ),
+    ];
+    final provider = LogProvider(
+      sessionListLoader: () async => [
+        _session('session-a'),
+        _session('session-b'),
+      ],
+      sessionLogPageLoader: (sessionId, _, __) async =>
+          sessionId == 'session-a' ? rows : [],
+      logDeleter: (syncId) async {
+        rows = rows.where((row) => row.syncId != syncId).toList();
+      },
+      logRestorer: (syncId) async => _bridgeLog(
+        id: syncId,
+        sessionId: 'session-a',
+        time: '2026-07-13T11:00:00Z',
+      ),
+    );
+    await provider.reloadForSession('session-a');
+    await provider.deleteLogById('deleted');
+    await provider.undoLastLog();
+    expect(provider.canRedo, isTrue);
+
+    await provider.reloadForSession('session-b');
+    expect(provider.canUndo, isFalse);
+    expect(provider.canRedo, isFalse);
+    provider.dispose();
+  });
 }
 
 Session _session(String sessionId) => Session(

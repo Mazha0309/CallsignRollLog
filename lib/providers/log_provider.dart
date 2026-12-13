@@ -74,6 +74,7 @@ Future<bridge.LogEntry> _updateLogWithRust(
 
 class LogProvider with ChangeNotifier {
   static const int _maxUndoStack = 50;
+  static const int _maxRedoStack = 50;
 
   bool _disposed = false;
   // Keep the client-side contract chronological (oldest -> newest). The Rust
@@ -82,6 +83,7 @@ class LogProvider with ChangeNotifier {
   // completed record.
   List<old.LogEntry> _logs = [];
   final List<old.LogEntry> _undoStack = [];
+  final List<old.LogEntry> _redoStack = [];
   final Map<String, old.LogEntry> _pendingCanonicalLogs = {};
   Future<void> Function()? _onDataChanged;
   Future<void> Function(old.LogEntry log, bool isDelete)? _onLogChanged;
@@ -108,6 +110,10 @@ class LogProvider with ChangeNotifier {
       _undoStack.isNotEmpty &&
       !currentSessionReadOnly &&
       mutationBlockReason(_undoStack.last) == null;
+  bool get canRedo =>
+      _redoStack.isNotEmpty &&
+      !currentSessionReadOnly &&
+      mutationBlockReason(_redoStack.last) == null;
   bool get canClearAllLogs =>
       _logs.isNotEmpty &&
       !currentSessionReadOnly &&
@@ -223,6 +229,7 @@ class LogProvider with ChangeNotifier {
     final sessionChanged = _currentSessionId != sessionId;
     if (sessionChanged) {
       _undoStack.clear();
+      _redoStack.clear();
       _logs = [];
     }
     final stateGeneration = ++_sessionStateGeneration;
@@ -265,6 +272,7 @@ class LogProvider with ChangeNotifier {
   /// loads the selected session from the newly cleared/imported database.
   Future<void> reloadAfterDatabaseReplacement(String? sessionId) async {
     _undoStack.clear();
+    _redoStack.clear();
     _pendingCanonicalLogs.clear();
     _collaborationReadOnlySessions.clear();
     _logs = [];
@@ -424,6 +432,7 @@ class LogProvider with ChangeNotifier {
     try {
       final canonical = await _logCreator(effectiveSessionId, log);
       _markPersonalDataChanged();
+      _redoStack.clear();
       if (canonical.sessionId != effectiveSessionId) {
         throw StateError(
           'LOG_SESSION_MISMATCH: 保存结果与当前会话不匹配',
@@ -470,6 +479,7 @@ class LogProvider with ChangeNotifier {
     try {
       final canonical = await _logUpdater(syncId, original, log);
       _markPersonalDataChanged();
+      _redoStack.clear();
       if (_currentSessionId == sessionId) {
         _mergeCanonicalLog(canonical);
       }
@@ -507,6 +517,7 @@ class LogProvider with ChangeNotifier {
     try {
       await _logDeleter(syncId);
       _markPersonalDataChanged();
+      _redoStack.clear();
       if (_currentSessionId == sessionId) {
         _pushUndo(log);
         _loadGeneration += 1;
@@ -550,12 +561,15 @@ class LogProvider with ChangeNotifier {
     _ensureLogWritable(pendingRestore);
     final log = _undoStack.removeLast();
     _safeNotify();
+    var restored = false;
     try {
-      final restored = await _logRestorer(log.id);
+      final canonical = await _logRestorer(log.id);
+      restored = true;
       _markPersonalDataChanged();
-      if (_currentSessionId == restored.sessionId) {
-        _mergeCanonicalLog(restored);
+      if (_currentSessionId == canonical.sessionId) {
+        _mergeCanonicalLog(canonical);
       }
+      _pushRedo(log);
       if (_onLogChanged != null) {
         await _onLogChanged!(log, false);
       }
@@ -573,7 +587,56 @@ class LogProvider with ChangeNotifier {
         error: e,
         stackTrace: st,
       );
-      _undoStack.add(log);
+      if (!restored) {
+        _undoStack.add(log);
+      }
+      _safeNotify();
+      rethrow;
+    }
+  }
+
+  Future<void> redoLastLog() async {
+    if (_redoStack.isEmpty) return;
+    final pendingDelete = _redoStack.last;
+    _ensureLogWritable(pendingDelete);
+    final log = _redoStack.removeLast();
+    _safeNotify();
+    var deleted = false;
+    try {
+      await _logDeleter(log.id);
+      deleted = true;
+      _markPersonalDataChanged();
+      final sessionId = log.sessionId ?? _currentSessionId;
+      if (_currentSessionId == sessionId) {
+        _loadGeneration += 1;
+        _pendingCanonicalLogs.remove(log.id);
+        _logs = [
+          for (final candidate in _logs)
+            if (candidate.id != log.id) candidate
+        ];
+        _pushUndo(log);
+      }
+      _safeNotify();
+      await _notifyDataChanged();
+      if (_onLogChanged != null) {
+        await _onLogChanged!(log, true);
+      }
+      AppLogger.instance.log(
+        AppLogLevel.info,
+        'Redid deletion of record ${log.id}',
+        source: 'LogProvider',
+      );
+    } catch (e, st) {
+      AppLogger.instance.log(
+        AppLogLevel.error,
+        'Could not redo deletion of record ${log.id}',
+        source: 'LogProvider',
+        error: e,
+        stackTrace: st,
+      );
+      if (!deleted) {
+        _redoStack.add(log);
+      }
       _safeNotify();
       rethrow;
     }
@@ -583,6 +646,13 @@ class LogProvider with ChangeNotifier {
     _undoStack.add(log);
     if (_undoStack.length > _maxUndoStack) {
       _undoStack.removeAt(0);
+    }
+  }
+
+  void _pushRedo(old.LogEntry log) {
+    _redoStack.add(log);
+    if (_redoStack.length > _maxRedoStack) {
+      _redoStack.removeAt(0);
     }
   }
 
@@ -606,6 +676,7 @@ class LogProvider with ChangeNotifier {
         _markPersonalDataChanged();
         revisionMarked = true;
       }
+      _redoStack.clear();
       for (final log in snapshot) {
         _pushUndo(log);
       }
@@ -669,6 +740,7 @@ class LogProvider with ChangeNotifier {
       _markPersonalDataChanged();
       _collaborationReadOnlySessions.remove(sessionId);
       _undoStack.removeWhere((log) => log.sessionId == sessionId);
+      _redoStack.removeWhere((log) => log.sessionId == sessionId);
       _pendingCanonicalLogs.removeWhere((_, log) => log.sessionId == sessionId);
       _safeNotify();
     } catch (e, st) {
@@ -688,6 +760,7 @@ class LogProvider with ChangeNotifier {
   Future<void> forgetDeletedSession(String sessionId) async {
     _collaborationReadOnlySessions.remove(sessionId);
     _undoStack.removeWhere((log) => log.sessionId == sessionId);
+    _redoStack.removeWhere((log) => log.sessionId == sessionId);
     _pendingCanonicalLogs.removeWhere((_, log) => log.sessionId == sessionId);
     if (_currentSessionId == sessionId) {
       await reloadForSession(null, propagateErrors: true);
@@ -729,6 +802,7 @@ class LogProvider with ChangeNotifier {
         _markPersonalDataChanged();
         revisionMarked = true;
       }
+      _redoStack.clear();
       await _loadLogs();
       _safeNotify();
       await _notifyDataChanged();

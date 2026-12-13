@@ -985,16 +985,26 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get restoreLastDeletedRecord => '恢复最近删除';
+  String get undo => '撤销';
 
   @override
-  String get restoreLastDeletedRecordTitle => '恢复最近删除的记录？';
+  String get redo => '重做';
 
   @override
-  String get restoreLastDeletedRecordConfirmation => '将恢复最近一次删除的点名记录，不会影响其他记录。';
+  String undoDeleteHint(String shortcut) {
+    return '撤销删除（$shortcut）';
+  }
 
   @override
-  String get recordRestored => '记录已恢复';
+  String redoDeleteHint(String shortcut) {
+    return '重做删除（$shortcut）';
+  }
+
+  @override
+  String get recordDeletionUndone => '已撤销删除';
+
+  @override
+  String get recordDeletionRedone => '已重做删除';
 
   @override
   String get saveRecord => '保存记录';

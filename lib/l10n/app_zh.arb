@@ -510,10 +510,26 @@
       }
     }
   },
-  "restoreLastDeletedRecord": "恢复最近删除",
-  "restoreLastDeletedRecordTitle": "恢复最近删除的记录？",
-  "restoreLastDeletedRecordConfirmation": "将恢复最近一次删除的点名记录，不会影响其他记录。",
-  "recordRestored": "记录已恢复",
+  "undo": "撤销",
+  "redo": "重做",
+  "undoDeleteHint": "撤销删除（{shortcut}）",
+  "@undoDeleteHint": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
+  "redoDeleteHint": "重做删除（{shortcut}）",
+  "@redoDeleteHint": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
+  "recordDeletionUndone": "已撤销删除",
+  "recordDeletionRedone": "已重做删除",
   "saveRecord": "保存记录",
   "savingRecord": "正在保存",
   "clearEnteredFields": "清空已填内容",

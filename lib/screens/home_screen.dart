@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:provider/provider.dart';
 import 'package:openlogtool/l10n/l10n.dart';
@@ -989,102 +992,107 @@ class AddRecordPage extends StatelessWidget {
     bool readOnly,
     String currentSessionId,
   ) {
-    final stackedContent = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        statusHeader ?? const _WorkbenchStatusBar(),
-        if (readOnly) ...[
-          const SizedBox(height: 8),
-          Container(
-            key: const Key('workbench-read-only-banner'),
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.lock_outline, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    (sessionOverride ??
-                                    context
-                                        .watch<SessionProvider>()
-                                        .currentSession)
-                                ?.status !=
-                            'active'
-                        ? context.l10n.historySessionReadOnly
-                        : context.l10n.sharedDraftReadOnly,
+    final stackedContent = _WorkbenchUndoShortcuts(
+      enabled: allowUndo && saveShortcutEnabled,
+      readOnly: readOnly,
+      provider: logProvider,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          statusHeader ?? const _WorkbenchStatusBar(),
+          if (readOnly) ...[
+            const SizedBox(height: 8),
+            Container(
+              key: const Key('workbench-read-only-banner'),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.lock_outline, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      (sessionOverride ??
+                                      context
+                                          .watch<SessionProvider>()
+                                          .currentSession)
+                                  ?.status !=
+                              'active'
+                          ? context.l10n.historySessionReadOnly
+                          : context.l10n.sharedDraftReadOnly,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          _WorkbenchSectionCard(
+            key: const Key('current-record-section'),
+            icon: Icons.edit_note_outlined,
+            title: Text(
+              context.l10n.currentRecord,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            trailing: _currentOrdinalBadge(context, logProvider.logCount),
+            keepTrailingInlineOnCompact: true,
+            child: LogForm(
+              key: ValueKey('log-form-$currentSessionId'),
+              sessionId: currentSessionId,
+              readOnly: readOnly,
+              saveShortcutEnabled: saveShortcutEnabled,
+            ),
+          ),
+          const SizedBox(height: 16),
+          _WorkbenchSectionCard(
+            key: const Key('saved-records-section'),
+            icon: Icons.format_list_numbered_outlined,
+            title: Consumer<LogProvider>(
+              builder: (_, lp, __) => Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      context.l10n.savedRecords,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      context.l10n.recordCount(lp.logCount),
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSecondaryContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            trailing: allowUndo ? _buildLogActions(context, readOnly) : null,
+            child: LogTable(
+              readOnly: readOnly,
+              conflictedLogIds: conflictedLogIds,
             ),
           ),
         ],
-        const SizedBox(height: 12),
-        _WorkbenchSectionCard(
-          key: const Key('current-record-section'),
-          icon: Icons.edit_note_outlined,
-          title: Text(
-            context.l10n.currentRecord,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-          ),
-          trailing: _currentOrdinalBadge(context, logProvider.logCount),
-          keepTrailingInlineOnCompact: true,
-          child: LogForm(
-            key: ValueKey('log-form-$currentSessionId'),
-            sessionId: currentSessionId,
-            readOnly: readOnly,
-            saveShortcutEnabled: saveShortcutEnabled,
-          ),
-        ),
-        const SizedBox(height: 16),
-        _WorkbenchSectionCard(
-          key: const Key('saved-records-section'),
-          icon: Icons.format_list_numbered_outlined,
-          title: Consumer<LogProvider>(
-            builder: (_, lp, __) => Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    context.l10n.savedRecords,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    context.l10n.recordCount(lp.logCount),
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSecondaryContainer,
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          trailing: allowUndo ? _buildLogActions(context, readOnly) : null,
-          child: LogTable(
-            readOnly: readOnly,
-            conflictedLogIds: conflictedLogIds,
-          ),
-        ),
-      ],
+      ),
     );
     final limitWidth = context.select<SettingsProvider, bool>(
       (settings) => settings.limitWorkbenchWidth,
@@ -1143,56 +1151,148 @@ class AddRecordPage extends StatelessWidget {
     BuildContext context,
     bool readOnly,
   ) {
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        Consumer<LogProvider>(
-          builder: (_, lp, __) => OutlinedButton.icon(
-            onPressed: !readOnly && lp.canUndo
-                ? () => _showUndoConfirmation(context)
-                : null,
-            icon: const Icon(Icons.restore),
-            label: Text(context.l10n.restoreLastDeletedRecord),
+    return Consumer<LogProvider>(
+      builder: (context, lp, _) => Wrap(
+        key: const Key('workbench-log-actions'),
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          Tooltip(
+            message: context.l10n.undoDeleteHint(
+              _undoShortcutLabel(context),
+            ),
+            child: OutlinedButton.icon(
+              key: const Key('undo-delete'),
+              onPressed: !readOnly && lp.canUndo
+                  ? () => _undoDelete(context, lp)
+                  : null,
+              icon: const Icon(Icons.undo),
+              label: Text(context.l10n.undo),
+            ),
           ),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _showUndoConfirmation(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(dialogContext.l10n.restoreLastDeletedRecordTitle),
-        content: Text(dialogContext.l10n.restoreLastDeletedRecordConfirmation),
-        actions: [
-          TextButton(
-            child: Text(dialogContext.l10n.cancel),
-            onPressed: () => Navigator.pop(dialogContext, false),
-          ),
-          FilledButton(
-            child: Text(dialogContext.l10n.restoreLastDeletedRecord),
-            onPressed: () => Navigator.pop(dialogContext, true),
+          Tooltip(
+            message: context.l10n.redoDeleteHint(
+              _redoShortcutLabel(context),
+            ),
+            child: OutlinedButton.icon(
+              key: const Key('redo-delete'),
+              onPressed: !readOnly && lp.canRedo
+                  ? () => _redoDelete(context, lp)
+                  : null,
+              icon: const Icon(Icons.redo),
+              label: Text(context.l10n.redo),
+            ),
           ),
         ],
       ),
     );
-    if (confirmed != true || !context.mounted) return;
-    try {
-      await context.read<LogProvider>().undoLastLog();
-      if (!context.mounted) return;
-      context.showLoggedSnackBar(
-        SnackBar(content: Text(context.l10n.recordRestored)),
-      );
-    } catch (error) {
-      if (!context.mounted) return;
-      context.showLoggedSnackBar(
-        SnackBar(content: Text(context.l10n.operationFailed('$error'))),
-      );
-    }
   }
+}
+
+String _undoShortcutLabel(BuildContext context) =>
+    Theme.of(context).platform == TargetPlatform.macOS ? '⌘Z' : 'Ctrl+Z';
+
+String _redoShortcutLabel(BuildContext context) =>
+    Theme.of(context).platform == TargetPlatform.macOS
+        ? '⌘⇧Z'
+        : 'Ctrl+Shift+Z / Ctrl+Y';
+
+Future<void> _undoDelete(BuildContext context, LogProvider provider) async {
+  try {
+    await provider.undoLastLog();
+    if (!context.mounted) return;
+    context.showLoggedSnackBar(
+      SnackBar(content: Text(context.l10n.recordDeletionUndone)),
+    );
+  } catch (error) {
+    if (!context.mounted) return;
+    context.showLoggedSnackBar(
+      SnackBar(content: Text(context.l10n.operationFailed('$error'))),
+    );
+  }
+}
+
+Future<void> _redoDelete(BuildContext context, LogProvider provider) async {
+  try {
+    await provider.redoLastLog();
+    if (!context.mounted) return;
+    context.showLoggedSnackBar(
+      SnackBar(content: Text(context.l10n.recordDeletionRedone)),
+    );
+  } catch (error) {
+    if (!context.mounted) return;
+    context.showLoggedSnackBar(
+      SnackBar(content: Text(context.l10n.operationFailed('$error'))),
+    );
+  }
+}
+
+class _WorkbenchUndoShortcuts extends StatefulWidget {
+  const _WorkbenchUndoShortcuts({
+    required this.enabled,
+    required this.readOnly,
+    required this.provider,
+    required this.child,
+  });
+
+  final bool enabled;
+  final bool readOnly;
+  final LogProvider provider;
+  final Widget child;
+
+  @override
+  State<_WorkbenchUndoShortcuts> createState() =>
+      _WorkbenchUndoShortcutsState();
+}
+
+class _WorkbenchUndoShortcutsState extends State<_WorkbenchUndoShortcuts> {
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_handleKey);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleKey);
+    super.dispose();
+  }
+
+  bool _handleKey(KeyEvent event) {
+    if (!widget.enabled || widget.readOnly) return false;
+    if (event is! KeyDownEvent) return false;
+    final keyboard = HardwareKeyboard.instance;
+    final primaryModifier = keyboard.isControlPressed || keyboard.isMetaPressed;
+    if (!primaryModifier || keyboard.isAltPressed) return false;
+
+    final key = event.logicalKey;
+    final isUndo = key == LogicalKeyboardKey.keyZ && !keyboard.isShiftPressed;
+    final isRedo =
+        (key == LogicalKeyboardKey.keyZ && keyboard.isShiftPressed) ||
+            key == LogicalKeyboardKey.keyY;
+    if (!isUndo && !isRedo) return false;
+    if (ModalRoute.of(context)?.isCurrent != true) return false;
+    if (_isEditingText()) return false;
+
+    final provider = widget.provider;
+    if (isUndo && !provider.canUndo) return false;
+    if (isRedo && !provider.canRedo) return false;
+    unawaited(
+      isUndo ? _undoDelete(context, provider) : _redoDelete(context, provider),
+    );
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+bool _isEditingText() {
+  final focusContext = FocusManager.instance.primaryFocus?.context;
+  if (focusContext == null || !focusContext.mounted) return false;
+  if (focusContext.widget is EditableText) return true;
+  return focusContext.findAncestorWidgetOfExactType<EditableText>() != null;
 }
 
 class SettingsPage extends StatelessWidget {

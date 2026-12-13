@@ -1045,18 +1045,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get restoreLastDeletedRecord => 'Restore last deleted';
+  String get undo => 'Undo';
 
   @override
-  String get restoreLastDeletedRecordTitle =>
-      'Restore the last deleted record?';
+  String get redo => 'Redo';
 
   @override
-  String get restoreLastDeletedRecordConfirmation =>
-      'This restores the most recently deleted net record without changing any other records.';
+  String undoDeleteHint(String shortcut) {
+    return 'Undo deletion ($shortcut)';
+  }
 
   @override
-  String get recordRestored => 'Record restored';
+  String redoDeleteHint(String shortcut) {
+    return 'Redo deletion ($shortcut)';
+  }
+
+  @override
+  String get recordDeletionUndone => 'Deletion undone';
+
+  @override
+  String get recordDeletionRedone => 'Deletion redone';
 
   @override
   String get saveRecord => 'Save record';

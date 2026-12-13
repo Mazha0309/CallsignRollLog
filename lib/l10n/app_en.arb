@@ -325,10 +325,26 @@
   "recordDeleted": "Record deleted",
   "savedRecords": "Saved records",
   "recordCount": "{count} records",
-  "restoreLastDeletedRecord": "Restore last deleted",
-  "restoreLastDeletedRecordTitle": "Restore the last deleted record?",
-  "restoreLastDeletedRecordConfirmation": "This restores the most recently deleted net record without changing any other records.",
-  "recordRestored": "Record restored",
+  "undo": "Undo",
+  "redo": "Redo",
+  "undoDeleteHint": "Undo deletion ({shortcut})",
+  "@undoDeleteHint": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
+  "redoDeleteHint": "Redo deletion ({shortcut})",
+  "@redoDeleteHint": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
+  "recordDeletionUndone": "Deletion undone",
+  "recordDeletionRedone": "Deletion redone",
   "saveRecord": "Save record",
   "savingRecord": "Saving",
   "clearEnteredFields": "Clear fields",

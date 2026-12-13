@@ -258,15 +258,17 @@ void main() {
         tester.getRect(find.byKey(const Key('current-ordinal-badge')));
     final savedSection =
         tester.getRect(find.byKey(const Key('saved-records-section')));
-    final restore = tester.getRect(
-      find.widgetWithText(OutlinedButton, '恢复最近删除'),
+    final actions = tester.getRect(
+      find.byKey(const Key('workbench-log-actions')),
     );
 
     expect(tester.getSize(find.byKey(const Key('workbench-status-bar'))).height,
         lessThanOrEqualTo(56));
     expect(statusHeader.right - statuses.right, lessThanOrEqualTo(13));
     expect(currentSection.right - ordinal.right, lessThanOrEqualTo(20));
-    expect(savedSection.right - restore.right, lessThanOrEqualTo(20));
+    expect(savedSection.right - actions.right, lessThanOrEqualTo(20));
+    expect(find.widgetWithText(OutlinedButton, '撤销'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, '重做'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

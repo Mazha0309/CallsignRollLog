@@ -1900,29 +1900,41 @@ abstract class AppLocalizations {
   /// **'{count} 条'**
   String recordCount(int count);
 
-  /// No description provided for @restoreLastDeletedRecord.
+  /// No description provided for @undo.
   ///
   /// In zh, this message translates to:
-  /// **'恢复最近删除'**
-  String get restoreLastDeletedRecord;
+  /// **'撤销'**
+  String get undo;
 
-  /// No description provided for @restoreLastDeletedRecordTitle.
+  /// No description provided for @redo.
   ///
   /// In zh, this message translates to:
-  /// **'恢复最近删除的记录？'**
-  String get restoreLastDeletedRecordTitle;
+  /// **'重做'**
+  String get redo;
 
-  /// No description provided for @restoreLastDeletedRecordConfirmation.
+  /// No description provided for @undoDeleteHint.
   ///
   /// In zh, this message translates to:
-  /// **'将恢复最近一次删除的点名记录，不会影响其他记录。'**
-  String get restoreLastDeletedRecordConfirmation;
+  /// **'撤销删除（{shortcut}）'**
+  String undoDeleteHint(String shortcut);
 
-  /// No description provided for @recordRestored.
+  /// No description provided for @redoDeleteHint.
   ///
   /// In zh, this message translates to:
-  /// **'记录已恢复'**
-  String get recordRestored;
+  /// **'重做删除（{shortcut}）'**
+  String redoDeleteHint(String shortcut);
+
+  /// No description provided for @recordDeletionUndone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已撤销删除'**
+  String get recordDeletionUndone;
+
+  /// No description provided for @recordDeletionRedone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已重做删除'**
+  String get recordDeletionRedone;
 
   /// No description provided for @saveRecord.
   ///
