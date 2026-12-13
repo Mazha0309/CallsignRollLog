@@ -31,6 +31,7 @@ import 'package:openlogtool/models/account_share_dto.dart';
 import 'package:openlogtool/providers/shared_workbench_provider.dart';
 import 'package:openlogtool/src/bridge/models/session.dart';
 import 'package:openlogtool/utils/server_url.dart';
+import 'package:openlogtool/utils/text_input_probe.dart';
 import 'package:openlogtool/widgets/settings/server_account_settings.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -1272,8 +1273,19 @@ class _WorkbenchUndoShortcutsState extends State<_WorkbenchUndoShortcuts> {
         (key == LogicalKeyboardKey.keyZ && keyboard.isShiftPressed) ||
             key == LogicalKeyboardKey.keyY;
     if (!isUndo && !isRedo) return false;
+
+    final focusedContext = FocusManager.instance.primaryFocus?.context;
+    if (_isEditingText()) {
+      if (focusedContext == null || !focusedContext.mounted) return false;
+      Actions.maybeInvoke(
+        focusedContext,
+        isUndo
+            ? const UndoTextIntent(SelectionChangedCause.keyboard)
+            : const RedoTextIntent(SelectionChangedCause.keyboard),
+      );
+      return true;
+    }
     if (ModalRoute.of(context)?.isCurrent != true) return false;
-    if (_isEditingText()) return false;
 
     final provider = widget.provider;
     if (isUndo && !provider.canUndo) return false;
@@ -1289,6 +1301,7 @@ class _WorkbenchUndoShortcutsState extends State<_WorkbenchUndoShortcuts> {
 }
 
 bool _isEditingText() {
+  if (isPlatformTextInputFocused) return true;
   final focusContext = FocusManager.instance.primaryFocus?.context;
   if (focusContext == null || !focusContext.mounted) return false;
   if (focusContext.widget is EditableText) return true;

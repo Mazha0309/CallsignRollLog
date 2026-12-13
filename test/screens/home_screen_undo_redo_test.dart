@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlogtool/l10n/l10n.dart';
+import 'package:openlogtool/models/log_entry.dart' as model;
 import 'package:openlogtool/providers/collaboration_provider.dart';
 import 'package:openlogtool/providers/dictionary_provider.dart';
 import 'package:openlogtool/providers/log_provider.dart';
@@ -73,6 +74,48 @@ void main() {
     await tester.tap(find.byKey(const Key('redo-delete')));
     await tester.pumpAndSettle();
     expect(logs.logs, isEmpty);
+  });
+
+  testWidgets('workbench undoes and redoes record edits', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final sessions = _FixedSessionProvider();
+    var rows = <bridge.LogEntry>[_bridgeLog('log-edit', callsign: 'OLD')];
+    final logs = LogProvider(
+      sessionListLoader: () async => [_FixedSessionProvider.session],
+      sessionLogPageLoader: (_, __, ___) async => List.of(rows),
+      logUpdater: (syncId, original, replacement) async {
+        final updated = _bridgeLog(syncId, callsign: replacement.callsign);
+        rows = [updated];
+        return updated;
+      },
+    );
+    addTearDown(sessions.dispose);
+    addTearDown(logs.dispose);
+    await logs.reloadForSession(_FixedSessionProvider.session.sessionId);
+
+    await tester.pumpWidget(_app(sessions, logs));
+    await tester.pumpAndSettle();
+
+    await logs.updateLogById('log-edit', _modelLog(callsign: 'NEW'));
+    await tester.pumpAndSettle();
+    expect(logs.logs.single.callsign, 'NEW');
+    expect(logs.canUndo, isTrue);
+
+    final undo = find.byKey(const Key('undo-delete'));
+    await tester.ensureVisible(undo);
+    await tester.tap(undo);
+    await tester.pumpAndSettle();
+    expect(logs.logs.single.callsign, 'OLD');
+    expect(logs.canRedo, isTrue);
+
+    final redo = find.byKey(const Key('redo-delete'));
+    await tester.ensureVisible(redo);
+    await tester.tap(redo);
+    await tester.pumpAndSettle();
+    expect(logs.logs.single.callsign, 'NEW');
   });
 
   testWidgets('record shortcuts do not override text field undo',
@@ -152,12 +195,30 @@ Widget _app(SessionProvider sessions, LogProvider logs) => MultiProvider(
       ),
     );
 
-bridge.LogEntry _bridgeLog(String id) => bridge.LogEntry(
+model.LogEntry _modelLog({required String callsign}) => model.LogEntry(
+      id: 'log-edit',
+      sessionId: _FixedSessionProvider.session.sessionId,
+      time: '2026-07-13T10:00:00Z',
+      controller: 'BG5CRL',
+      callsign: callsign,
+      report: '59',
+      rstRcvd: '59',
+      qth: '',
+      device: '',
+      power: '',
+      antenna: '',
+      height: '',
+      createdAt: '2026-07-13T10:00:00Z',
+      updatedAt: '2026-07-13T10:00:00Z',
+    );
+
+bridge.LogEntry _bridgeLog(String id, {String callsign = 'BA4AAA'}) =>
+    bridge.LogEntry(
       syncId: id,
       sessionId: _FixedSessionProvider.session.sessionId,
       time: '2026-07-13T10:00:00Z',
       controller: 'BG5CRL',
-      callsign: 'BA4AAA',
+      callsign: callsign,
       rstSent: '59',
       rstRcvd: '59',
       createdAt: '2026-07-13T10:00:00Z',
