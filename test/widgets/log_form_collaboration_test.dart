@@ -789,6 +789,40 @@ void main() {
   );
 
   testWidgets(
+    'a committed shared draft clears the required callsign error',
+    (tester) async {
+      final collaboration = _RecordingCollaborationProvider(
+        initialFields: const {
+          'time': '',
+          'controller': 'BG5CRL',
+          'callsign': 'BA4AAA',
+          'rstSent': '59',
+          'rstRcvd': '59',
+        },
+      );
+      addTearDown(collaboration.dispose);
+
+      await tester.pumpWidget(_LogFormTestApp(collaboration: collaboration));
+      await tester.pumpAndSettle();
+
+      final save = find.byKey(const Key('save-log-record'));
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      final callsignField = find.descendant(
+        of: find.byType(CallsignHistoryField),
+        matching: find.byType(TextFormField),
+      );
+      expect(
+        tester.widget<TextFormField>(callsignField).controller!.text,
+        isEmpty,
+      );
+      expect(find.text('Enter a callsign'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'generated time stays hidden after rebuilding the form while save is pending',
     (tester) async {
       final collaboration = _RecordingCollaborationProvider(

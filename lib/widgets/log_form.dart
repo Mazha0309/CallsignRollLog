@@ -412,6 +412,15 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
     } finally {
       _applyingSharedDraft = false;
     }
+    if (draftChanged && _validationAttempted) {
+      // A new shared draft starts a fresh record. Clear any required-field
+      // errors left over from the previous draft after the controllers settle.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() => _validationAttempted = false);
+        _formKey.currentState?.clearError();
+      });
+    }
   }
 
   void _scheduleSharedDictionary() {
@@ -1445,6 +1454,13 @@ class _LogFormState extends State<LogForm> with AutomaticKeepAliveClientMixin {
       }
       if (!mounted) return;
       _syncSharedDraft(collaboration);
+      // The committed server draft resets callsign and time. Clearing the
+      // controllers while the form still autovalidates would immediately
+      // re-add "callsign required"; reset the validation state as well.
+      if (_validationAttempted) {
+        setState(() => _validationAttempted = false);
+      }
+      _formKey.currentState?.clearError();
       messenger.showLoggedSnackBar(
         SnackBar(
           content: Text(
