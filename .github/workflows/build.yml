@@ -706,7 +706,7 @@ jobs:
           VERSION_NAME: ${{ needs.version.outputs.version_name }}
         run: |
           set -euo pipefail
-          rpmver="${VERSION_NAME%-R}"
+          rpmver="${VERSION_NAME%-R*}"
           sed "s/^Version: .*/Version: $rpmver/" deploy/linux/openlogtool.spec \
             > /tmp/openlogtool.spec
           grep -Fq "Version: $rpmver" /tmp/openlogtool.spec
