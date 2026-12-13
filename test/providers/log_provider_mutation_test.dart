@@ -578,6 +578,74 @@ void main() {
     expect(provider.canRedo, isFalse);
     provider.dispose();
   });
+
+  test('undo and redo restore update snapshots', () async {
+    var rows = [
+      _bridgeLog(
+        id: 'row',
+        sessionId: 'session-a',
+        time: '2026-07-13T11:00:00Z',
+        callsign: 'OLD',
+      ),
+    ];
+    final provider = LogProvider(
+      sessionListLoader: () async => [_session('session-a')],
+      sessionLogPageLoader: (_, __, ___) async => rows,
+      logUpdater: (syncId, original, replacement) async {
+        final updated = _bridgeLog(
+          id: syncId,
+          sessionId: 'session-a',
+          time: replacement.time,
+          callsign: replacement.callsign,
+        );
+        rows = [updated];
+        return updated;
+      },
+    );
+    await provider.reloadForSession('session-a');
+
+    await provider.updateLogById(
+      'row',
+      _modelLog(id: 'row', sessionId: 'session-a', callsign: 'NEW'),
+    );
+    expect(provider.logs.single.callsign, 'NEW');
+    expect(provider.canUndo, isTrue);
+
+    await provider.undoLastLog();
+    expect(provider.logs.single.callsign, 'OLD');
+    expect(provider.canRedo, isTrue);
+
+    await provider.redoLastLog();
+    expect(provider.logs.single.callsign, 'NEW');
+    provider.dispose();
+  });
+
+  test('adding a record does not enter undo history', () async {
+    var rows = <bridge.LogEntry>[];
+    final provider = LogProvider(
+      sessionListLoader: () async => [_session('session-a')],
+      sessionLogPageLoader: (_, __, ___) async => rows,
+      logCreator: (sessionId, log) async {
+        final created = _bridgeLog(
+          id: 'created',
+          sessionId: sessionId,
+          time: log.time,
+          callsign: log.callsign,
+        );
+        rows = [created];
+        return created;
+      },
+    );
+    await provider.reloadForSession('session-a');
+
+    await provider.addLog(
+      _modelLog(id: 'temporary', sessionId: 'session-a'),
+    );
+
+    expect(provider.logs.map((log) => log.id), ['created']);
+    expect(provider.canUndo, isFalse);
+    provider.dispose();
+  });
 }
 
 Session _session(String sessionId) => Session(
@@ -609,13 +677,14 @@ bridge.LogEntry _bridgeLog({
 model.LogEntry _modelLog({
   required String id,
   required String sessionId,
+  String callsign = 'BG5FBT',
 }) =>
     model.LogEntry(
       id: id,
       sessionId: sessionId,
       time: '2026-07-13T11:00:00Z',
       controller: 'BG5CRL',
-      callsign: 'BG5FBT',
+      callsign: callsign,
       report: '59',
       rstRcvd: '59',
       qth: '',

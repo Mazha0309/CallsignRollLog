@@ -1912,29 +1912,29 @@ abstract class AppLocalizations {
   /// **'重做'**
   String get redo;
 
-  /// No description provided for @undoDeleteHint.
+  /// No description provided for @undoHint.
   ///
   /// In zh, this message translates to:
-  /// **'撤销删除（{shortcut}）'**
-  String undoDeleteHint(String shortcut);
+  /// **'撤销（{shortcut}）'**
+  String undoHint(String shortcut);
 
-  /// No description provided for @redoDeleteHint.
+  /// No description provided for @redoHint.
   ///
   /// In zh, this message translates to:
-  /// **'重做删除（{shortcut}）'**
-  String redoDeleteHint(String shortcut);
+  /// **'重做（{shortcut}）'**
+  String redoHint(String shortcut);
 
-  /// No description provided for @recordDeletionUndone.
+  /// No description provided for @recordUndone.
   ///
   /// In zh, this message translates to:
-  /// **'已撤销删除'**
-  String get recordDeletionUndone;
+  /// **'已撤销'**
+  String get recordUndone;
 
-  /// No description provided for @recordDeletionRedone.
+  /// No description provided for @recordRedone.
   ///
   /// In zh, this message translates to:
-  /// **'已重做删除'**
-  String get recordDeletionRedone;
+  /// **'已重做'**
+  String get recordRedone;
 
   /// No description provided for @saveRecord.
   ///

@@ -512,24 +512,24 @@
   },
   "undo": "撤销",
   "redo": "重做",
-  "undoDeleteHint": "撤销删除（{shortcut}）",
-  "@undoDeleteHint": {
+  "undoHint": "撤销（{shortcut}）",
+  "@undoHint": {
     "placeholders": {
       "shortcut": {
         "type": "String"
       }
     }
   },
-  "redoDeleteHint": "重做删除（{shortcut}）",
-  "@redoDeleteHint": {
+  "redoHint": "重做（{shortcut}）",
+  "@redoHint": {
     "placeholders": {
       "shortcut": {
         "type": "String"
       }
     }
   },
-  "recordDeletionUndone": "已撤销删除",
-  "recordDeletionRedone": "已重做删除",
+  "recordUndone": "已撤销",
+  "recordRedone": "已重做",
   "saveRecord": "保存记录",
   "savingRecord": "正在保存",
   "clearEnteredFields": "清空已填内容",

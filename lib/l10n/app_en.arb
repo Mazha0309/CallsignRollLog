@@ -327,24 +327,24 @@
   "recordCount": "{count} records",
   "undo": "Undo",
   "redo": "Redo",
-  "undoDeleteHint": "Undo deletion ({shortcut})",
-  "@undoDeleteHint": {
+  "undoHint": "Undo ({shortcut})",
+  "@undoHint": {
     "placeholders": {
       "shortcut": {
         "type": "String"
       }
     }
   },
-  "redoDeleteHint": "Redo deletion ({shortcut})",
-  "@redoDeleteHint": {
+  "redoHint": "Redo ({shortcut})",
+  "@redoHint": {
     "placeholders": {
       "shortcut": {
         "type": "String"
       }
     }
   },
-  "recordDeletionUndone": "Deletion undone",
-  "recordDeletionRedone": "Deletion redone",
+  "recordUndone": "Undone",
+  "recordRedone": "Redone",
   "saveRecord": "Save record",
   "savingRecord": "Saving",
   "clearEnteredFields": "Clear fields",

@@ -72,6 +72,31 @@ Future<bridge.LogEntry> _updateLogWithRust(
       remarks: replacement.remarks.isNotEmpty ? replacement.remarks : null,
     );
 
+enum _LogHistoryOperation { update, delete, clear }
+
+class _LogHistoryEntry {
+  _LogHistoryEntry({
+    required this.operation,
+    required this.sessionId,
+    required this.before,
+    this.after = const <old.LogEntry>[],
+    this.versions = const <String, int>{},
+  });
+
+  final _LogHistoryOperation operation;
+  final String sessionId;
+
+  /// Records before the operation. For updates this is the previous snapshot;
+  /// for deletes and clear-all it is the removed rows.
+  final List<old.LogEntry> before;
+
+  /// Records after an update, used to redo it.
+  final List<old.LogEntry> after;
+
+  /// Server record versions captured for a shared-session restore.
+  final Map<String, int> versions;
+}
+
 class LogProvider with ChangeNotifier {
   static const int _maxUndoStack = 50;
   static const int _maxRedoStack = 50;
@@ -82,8 +107,8 @@ class LogProvider with ChangeNotifier {
   // this list for display and other consumers use `logs.last` as the latest
   // completed record.
   List<old.LogEntry> _logs = [];
-  final List<old.LogEntry> _undoStack = [];
-  final List<old.LogEntry> _redoStack = [];
+  final List<_LogHistoryEntry> _undoHistory = [];
+  final List<_LogHistoryEntry> _redoHistory = [];
   final Map<String, old.LogEntry> _pendingCanonicalLogs = {};
   Future<void> Function()? _onDataChanged;
   Future<void> Function(old.LogEntry log, bool isDelete)? _onLogChanged;
@@ -107,13 +132,13 @@ class LogProvider with ChangeNotifier {
   int get dataRevision => _dataRevision;
   String? get currentSessionId => _currentSessionId;
   bool get canUndo =>
-      _undoStack.isNotEmpty &&
+      _undoHistory.isNotEmpty &&
       !currentSessionReadOnly &&
-      mutationBlockReason(_undoStack.last) == null;
+      _canApplyHistory(_undoHistory.last, undo: true);
   bool get canRedo =>
-      _redoStack.isNotEmpty &&
+      _redoHistory.isNotEmpty &&
       !currentSessionReadOnly &&
-      mutationBlockReason(_redoStack.last) == null;
+      _canApplyHistory(_redoHistory.last, undo: false);
   bool get canClearAllLogs =>
       _logs.isNotEmpty &&
       !currentSessionReadOnly &&
@@ -185,6 +210,175 @@ class LogProvider with ChangeNotifier {
 
   bool canDeleteLog(old.LogEntry log) => canMutateLog(log);
 
+  old.LogEntry? _findLog(String id) {
+    for (final log in logs) {
+      if (log.id == id) return log;
+    }
+    return null;
+  }
+
+  @protected
+  void recordUpdateHistory({
+    required String sessionId,
+    required old.LogEntry before,
+    required old.LogEntry after,
+  }) {
+    _recordHistory(_LogHistoryEntry(
+      operation: _LogHistoryOperation.update,
+      sessionId: sessionId,
+      before: [before],
+      after: [after],
+    ));
+  }
+
+  @protected
+  void recordDeleteHistory({
+    required String sessionId,
+    required old.LogEntry log,
+    int? version,
+  }) {
+    _recordHistory(_LogHistoryEntry(
+      operation: _LogHistoryOperation.delete,
+      sessionId: sessionId,
+      before: [log],
+      versions: {
+        if (version != null) log.id: version,
+      },
+    ));
+  }
+
+  @protected
+  void recordClearHistory({
+    required String sessionId,
+    required List<old.LogEntry> logs,
+  }) {
+    _recordHistory(_LogHistoryEntry(
+      operation: _LogHistoryOperation.clear,
+      sessionId: sessionId,
+      before: logs,
+    ));
+  }
+
+  void _recordHistory(_LogHistoryEntry entry) {
+    _redoHistory.clear();
+    _undoHistory.add(entry);
+    if (_undoHistory.length > _maxUndoStack) {
+      _undoHistory.removeAt(0);
+    }
+    _safeNotify();
+  }
+
+  @protected
+  void clearRedoHistory() {
+    if (_redoHistory.isEmpty) return;
+    _redoHistory.clear();
+    _safeNotify();
+  }
+
+  bool _canApplyHistory(_LogHistoryEntry entry, {required bool undo}) {
+    if (entry.sessionId != currentSessionId) return false;
+    switch (entry.operation) {
+      case _LogHistoryOperation.update:
+        final row = _findLog(entry.before.single.id);
+        return row != null && mutationBlockReason(row) == null;
+      case _LogHistoryOperation.delete:
+        final row = _findLog(entry.before.single.id);
+        if (undo) return row == null;
+        return row != null && canDeleteLog(row);
+      case _LogHistoryOperation.clear:
+        if (undo) {
+          return entry.before.every((log) => _findLog(log.id) == null);
+        }
+        return entry.before.every((log) {
+          final row = _findLog(log.id);
+          return row != null && canDeleteLog(row);
+        });
+    }
+  }
+
+  /// Applies the inverse of an update (or the update itself when redoing).
+  @protected
+  Future<void> applyHistoryUpdate(old.LogEntry target) async {
+    final current = _findLog(target.id);
+    if (current == null) throw StateError('LOG_NOT_FOUND');
+    _ensureLogWritable(current);
+    final canonical = await _logUpdater(target.id, current, target);
+    _markPersonalDataChanged();
+    if (_currentSessionId == canonical.sessionId) {
+      _mergeCanonicalLog(canonical);
+    }
+    await _notifyDataChanged();
+  }
+
+  @protected
+  Future<void> restoreHistoryRecord(old.LogEntry log, int? baseVersion) async {
+    final restored = await _logRestorer(log.id);
+    _markPersonalDataChanged();
+    if (_currentSessionId == restored.sessionId) {
+      _mergeCanonicalLog(restored);
+    }
+    if (_onLogChanged != null) {
+      await _onLogChanged!(log, false);
+    }
+  }
+
+  @protected
+  Future<void> deleteHistoryRecord(old.LogEntry log) async {
+    final current = _findLog(log.id);
+    if (current == null) throw StateError('LOG_NOT_FOUND');
+    _ensureLogWritable(current);
+    await _logDeleter(current.id);
+    _markPersonalDataChanged();
+    _loadGeneration += 1;
+    _pendingCanonicalLogs.remove(current.id);
+    _logs = [
+      for (final candidate in _logs)
+        if (candidate.id != current.id) candidate
+    ];
+    _safeNotify();
+    if (_onLogChanged != null) {
+      await _onLogChanged!(current, true);
+    }
+  }
+
+  @protected
+  Future<void> restoreHistoryRecords(
+    List<old.LogEntry> records,
+    Map<String, int> versions,
+  ) async {
+    for (final log in records) {
+      await restoreHistoryRecord(log, versions[log.id]);
+    }
+    await _notifyDataChanged();
+  }
+
+  @protected
+  Future<void> deleteHistoryRecords(List<old.LogEntry> records) async {
+    for (final log in records) {
+      await deleteHistoryRecord(log);
+    }
+    await _notifyDataChanged();
+  }
+
+  Future<void> _applyHistoryEntry(
+    _LogHistoryEntry entry, {
+    required bool undo,
+  }) async {
+    switch (entry.operation) {
+      case _LogHistoryOperation.update:
+        await applyHistoryUpdate(
+          undo ? entry.before.single : entry.after.single,
+        );
+      case _LogHistoryOperation.delete:
+      case _LogHistoryOperation.clear:
+        if (undo) {
+          await restoreHistoryRecords(entry.before, entry.versions);
+        } else {
+          await deleteHistoryRecords(entry.before);
+        }
+    }
+  }
+
   Future<void> deleteLogFromOriginal(old.LogEntry original) =>
       deleteLogById(original.id);
 
@@ -228,8 +422,8 @@ class LogProvider with ChangeNotifier {
   }) async {
     final sessionChanged = _currentSessionId != sessionId;
     if (sessionChanged) {
-      _undoStack.clear();
-      _redoStack.clear();
+      _undoHistory.clear();
+      _redoHistory.clear();
       _logs = [];
     }
     final stateGeneration = ++_sessionStateGeneration;
@@ -271,8 +465,8 @@ class LogProvider with ChangeNotifier {
   /// Drops all in-memory state tied to the previous database contents, then
   /// loads the selected session from the newly cleared/imported database.
   Future<void> reloadAfterDatabaseReplacement(String? sessionId) async {
-    _undoStack.clear();
-    _redoStack.clear();
+    _undoHistory.clear();
+    _redoHistory.clear();
     _pendingCanonicalLogs.clear();
     _collaborationReadOnlySessions.clear();
     _logs = [];
@@ -432,7 +626,7 @@ class LogProvider with ChangeNotifier {
     try {
       final canonical = await _logCreator(effectiveSessionId, log);
       _markPersonalDataChanged();
-      _redoStack.clear();
+      clearRedoHistory();
       if (canonical.sessionId != effectiveSessionId) {
         throw StateError(
           'LOG_SESSION_MISMATCH: 保存结果与当前会话不匹配',
@@ -479,7 +673,11 @@ class LogProvider with ChangeNotifier {
     try {
       final canonical = await _logUpdater(syncId, original, log);
       _markPersonalDataChanged();
-      _redoStack.clear();
+      recordUpdateHistory(
+        sessionId: sessionId ?? _currentSessionId ?? '',
+        before: original,
+        after: _toOldLog(canonical),
+      );
       if (_currentSessionId == sessionId) {
         _mergeCanonicalLog(canonical);
       }
@@ -517,9 +715,11 @@ class LogProvider with ChangeNotifier {
     try {
       await _logDeleter(syncId);
       _markPersonalDataChanged();
-      _redoStack.clear();
       if (_currentSessionId == sessionId) {
-        _pushUndo(log);
+        recordDeleteHistory(
+          sessionId: sessionId ?? '',
+          log: log,
+        );
         _loadGeneration += 1;
         _pendingCanonicalLogs.remove(syncId);
         _logs = [
@@ -556,39 +756,35 @@ class LogProvider with ChangeNotifier {
   }
 
   Future<void> undoLastLog() async {
-    if (_undoStack.isEmpty) return;
-    final pendingRestore = _undoStack.last;
-    _ensureLogWritable(pendingRestore);
-    final log = _undoStack.removeLast();
+    if (_undoHistory.isEmpty) return;
+    final entry = _undoHistory.last;
+    if (!_canApplyHistory(entry, undo: true)) return;
+    _undoHistory.removeLast();
     _safeNotify();
-    var restored = false;
+    var applied = false;
     try {
-      final canonical = await _logRestorer(log.id);
-      restored = true;
-      _markPersonalDataChanged();
-      if (_currentSessionId == canonical.sessionId) {
-        _mergeCanonicalLog(canonical);
+      await _applyHistoryEntry(entry, undo: true);
+      applied = true;
+      _redoHistory.add(entry);
+      if (_redoHistory.length > _maxRedoStack) {
+        _redoHistory.removeAt(0);
       }
-      _pushRedo(log);
-      if (_onLogChanged != null) {
-        await _onLogChanged!(log, false);
-      }
-      await _notifyDataChanged();
+      _safeNotify();
       AppLogger.instance.log(
         AppLogLevel.info,
-        'Restored record ${log.id}',
+        'Undid ${entry.operation.name}',
         source: 'LogProvider',
       );
     } catch (e, st) {
       AppLogger.instance.log(
         AppLogLevel.error,
-        'Could not restore record ${log.id}',
+        'Could not undo ${entry.operation.name}',
         source: 'LogProvider',
         error: e,
         stackTrace: st,
       );
-      if (!restored) {
-        _undoStack.add(log);
+      if (!applied) {
+        _undoHistory.add(entry);
       }
       _safeNotify();
       rethrow;
@@ -596,63 +792,38 @@ class LogProvider with ChangeNotifier {
   }
 
   Future<void> redoLastLog() async {
-    if (_redoStack.isEmpty) return;
-    final pendingDelete = _redoStack.last;
-    _ensureLogWritable(pendingDelete);
-    final log = _redoStack.removeLast();
+    if (_redoHistory.isEmpty) return;
+    final entry = _redoHistory.last;
+    if (!_canApplyHistory(entry, undo: false)) return;
+    _redoHistory.removeLast();
     _safeNotify();
-    var deleted = false;
+    var applied = false;
     try {
-      await _logDeleter(log.id);
-      deleted = true;
-      _markPersonalDataChanged();
-      final sessionId = log.sessionId ?? _currentSessionId;
-      if (_currentSessionId == sessionId) {
-        _loadGeneration += 1;
-        _pendingCanonicalLogs.remove(log.id);
-        _logs = [
-          for (final candidate in _logs)
-            if (candidate.id != log.id) candidate
-        ];
-        _pushUndo(log);
+      await _applyHistoryEntry(entry, undo: false);
+      applied = true;
+      _undoHistory.add(entry);
+      if (_undoHistory.length > _maxUndoStack) {
+        _undoHistory.removeAt(0);
       }
       _safeNotify();
-      await _notifyDataChanged();
-      if (_onLogChanged != null) {
-        await _onLogChanged!(log, true);
-      }
       AppLogger.instance.log(
         AppLogLevel.info,
-        'Redid deletion of record ${log.id}',
+        'Redid ${entry.operation.name}',
         source: 'LogProvider',
       );
     } catch (e, st) {
       AppLogger.instance.log(
         AppLogLevel.error,
-        'Could not redo deletion of record ${log.id}',
+        'Could not redo ${entry.operation.name}',
         source: 'LogProvider',
         error: e,
         stackTrace: st,
       );
-      if (!deleted) {
-        _redoStack.add(log);
+      if (!applied) {
+        _redoHistory.add(entry);
       }
       _safeNotify();
       rethrow;
-    }
-  }
-
-  void _pushUndo(old.LogEntry log) {
-    _undoStack.add(log);
-    if (_undoStack.length > _maxUndoStack) {
-      _undoStack.removeAt(0);
-    }
-  }
-
-  void _pushRedo(old.LogEntry log) {
-    _redoStack.add(log);
-    if (_redoStack.length > _maxRedoStack) {
-      _redoStack.removeAt(0);
     }
   }
 
@@ -676,10 +847,10 @@ class LogProvider with ChangeNotifier {
         _markPersonalDataChanged();
         revisionMarked = true;
       }
-      _redoStack.clear();
-      for (final log in snapshot) {
-        _pushUndo(log);
-      }
+      recordClearHistory(
+        sessionId: _currentSessionId ?? '',
+        logs: snapshot,
+      );
       _logs.clear();
       _safeNotify();
       await _notifyDataChanged();
@@ -739,8 +910,8 @@ class LogProvider with ChangeNotifier {
       await RustApi.hardDeleteSession(sessionId: sessionId);
       _markPersonalDataChanged();
       _collaborationReadOnlySessions.remove(sessionId);
-      _undoStack.removeWhere((log) => log.sessionId == sessionId);
-      _redoStack.removeWhere((log) => log.sessionId == sessionId);
+      _undoHistory.removeWhere((entry) => entry.sessionId == sessionId);
+      _redoHistory.removeWhere((entry) => entry.sessionId == sessionId);
       _pendingCanonicalLogs.removeWhere((_, log) => log.sessionId == sessionId);
       _safeNotify();
     } catch (e, st) {
@@ -759,8 +930,8 @@ class LogProvider with ChangeNotifier {
   /// permanently removed from the local database.
   Future<void> forgetDeletedSession(String sessionId) async {
     _collaborationReadOnlySessions.remove(sessionId);
-    _undoStack.removeWhere((log) => log.sessionId == sessionId);
-    _redoStack.removeWhere((log) => log.sessionId == sessionId);
+    _undoHistory.removeWhere((entry) => entry.sessionId == sessionId);
+    _redoHistory.removeWhere((entry) => entry.sessionId == sessionId);
     _pendingCanonicalLogs.removeWhere((_, log) => log.sessionId == sessionId);
     if (_currentSessionId == sessionId) {
       await reloadForSession(null, propagateErrors: true);
@@ -802,7 +973,7 @@ class LogProvider with ChangeNotifier {
         _markPersonalDataChanged();
         revisionMarked = true;
       }
-      _redoStack.clear();
+      clearRedoHistory();
       await _loadLogs();
       _safeNotify();
       await _notifyDataChanged();

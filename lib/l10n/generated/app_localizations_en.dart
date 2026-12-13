@@ -1051,20 +1051,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get redo => 'Redo';
 
   @override
-  String undoDeleteHint(String shortcut) {
-    return 'Undo deletion ($shortcut)';
+  String undoHint(String shortcut) {
+    return 'Undo ($shortcut)';
   }
 
   @override
-  String redoDeleteHint(String shortcut) {
-    return 'Redo deletion ($shortcut)';
+  String redoHint(String shortcut) {
+    return 'Redo ($shortcut)';
   }
 
   @override
-  String get recordDeletionUndone => 'Deletion undone';
+  String get recordUndone => 'Undone';
 
   @override
-  String get recordDeletionRedone => 'Deletion redone';
+  String get recordRedone => 'Redone';
 
   @override
   String get saveRecord => 'Save record';

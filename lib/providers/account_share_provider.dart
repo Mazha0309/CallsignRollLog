@@ -533,7 +533,8 @@ class AccountShareProvider with ChangeNotifier {
         permission == null ||
         permission.status != 'active' ||
         !permission.canEditLogs ||
-        !{'create', 'update', 'delete'}.contains(body['operation']) ||
+        !{'create', 'update', 'delete', 'restore'}
+            .contains(body['operation']) ||
         (body['operation'] == 'delete' && !permission.canDeleteLogs)) {
       throw StateError('SHARE_ACCESS_CHANGED');
     }

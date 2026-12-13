@@ -991,20 +991,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get redo => '重做';
 
   @override
-  String undoDeleteHint(String shortcut) {
-    return '撤销删除（$shortcut）';
+  String undoHint(String shortcut) {
+    return '撤销（$shortcut）';
   }
 
   @override
-  String redoDeleteHint(String shortcut) {
-    return '重做删除（$shortcut）';
+  String redoHint(String shortcut) {
+    return '重做（$shortcut）';
   }
 
   @override
-  String get recordDeletionUndone => '已撤销删除';
+  String get recordUndone => '已撤销';
 
   @override
-  String get recordDeletionRedone => '已重做删除';
+  String get recordRedone => '已重做';
 
   @override
   String get saveRecord => '保存记录';

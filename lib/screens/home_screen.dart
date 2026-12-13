@@ -549,7 +549,7 @@ class SharedSessionWorkbench extends StatelessWidget {
                 ]),
             onOpenSessions: onOpenSessions,
             saveShortcutEnabled: saveShortcutEnabled,
-            allowUndo: false,
+            allowUndo: true,
           );
         }),
       );
@@ -993,7 +993,7 @@ class AddRecordPage extends StatelessWidget {
     String currentSessionId,
   ) {
     final stackedContent = _WorkbenchUndoShortcuts(
-      enabled: allowUndo && saveShortcutEnabled,
+      enabled: allowUndo,
       readOnly: readOnly,
       provider: logProvider,
       child: Column(
@@ -1159,7 +1159,7 @@ class AddRecordPage extends StatelessWidget {
         runSpacing: 8,
         children: [
           Tooltip(
-            message: context.l10n.undoDeleteHint(
+            message: context.l10n.undoHint(
               _undoShortcutLabel(context),
             ),
             child: OutlinedButton.icon(
@@ -1172,7 +1172,7 @@ class AddRecordPage extends StatelessWidget {
             ),
           ),
           Tooltip(
-            message: context.l10n.redoDeleteHint(
+            message: context.l10n.redoHint(
               _redoShortcutLabel(context),
             ),
             child: OutlinedButton.icon(
@@ -1203,7 +1203,7 @@ Future<void> _undoDelete(BuildContext context, LogProvider provider) async {
     await provider.undoLastLog();
     if (!context.mounted) return;
     context.showLoggedSnackBar(
-      SnackBar(content: Text(context.l10n.recordDeletionUndone)),
+      SnackBar(content: Text(context.l10n.recordUndone)),
     );
   } catch (error) {
     if (!context.mounted) return;
@@ -1218,7 +1218,7 @@ Future<void> _redoDelete(BuildContext context, LogProvider provider) async {
     await provider.redoLastLog();
     if (!context.mounted) return;
     context.showLoggedSnackBar(
-      SnackBar(content: Text(context.l10n.recordDeletionRedone)),
+      SnackBar(content: Text(context.l10n.recordRedone)),
     );
   } catch (error) {
     if (!context.mounted) return;

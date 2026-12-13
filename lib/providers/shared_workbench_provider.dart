@@ -65,8 +65,6 @@ class SharedWorkbenchProvider extends LogProvider {
       permission?.status != 'active' ||
       permission?.canEditLogs != true;
   @override
-  bool get canUndo => false;
-  @override
   bool get canClearAllLogs => false;
   @override
   String? mutationBlockReason(LogEntry log) => currentSessionReadOnly ||
@@ -245,11 +243,22 @@ class SharedWorkbenchProvider extends LogProvider {
     final id = _pendingCreates.putIfAbsent(content, () => log.id);
     await _mutate('create', log.copyWith(id: id));
     _pendingCreates.remove(content);
+    clearRedoHistory();
   }
 
   @override
-  Future<void> updateLogFromOriginal(LogEntry original, LogEntry replacement) =>
-      _mutate('update', replacement, original);
+  Future<void> updateLogFromOriginal(
+    LogEntry original,
+    LogEntry replacement,
+  ) async {
+    await _mutate('update', replacement, original);
+    recordUpdateHistory(
+      sessionId: target.sessionId,
+      before: original,
+      after: replacement,
+    );
+  }
+
   @override
   Future<void> updateLogById(String syncId, LogEntry log) async =>
       throw StateError('REMOTE_EDIT_REQUIRES_ORIGINAL');
@@ -260,12 +269,61 @@ class SharedWorkbenchProvider extends LogProvider {
   Future<void> deleteLogById(String syncId) async {
     final row = _rows.where((row) => row.id == syncId).firstOrNull;
     if (row == null) throw StateError('SHARE_ACCESS_CHANGED');
-    await _mutate('delete', row, row);
+    await _deleteWithHistory(row);
   }
 
   @override
-  Future<void> deleteLogFromOriginal(LogEntry original) =>
-      _mutate('delete', original, original);
+  Future<void> deleteLogFromOriginal(LogEntry original) async {
+    await _deleteWithHistory(original);
+  }
+
+  Future<void> _deleteWithHistory(LogEntry original) async {
+    final version = _versions[original];
+    await _mutate('delete', original, original);
+    recordDeleteHistory(
+      sessionId: target.sessionId,
+      log: original,
+      version: version == null ? null : version + 1,
+    );
+  }
+
+  @override
+  Future<void> applyHistoryUpdate(LogEntry target) async {
+    final current = _rows.where((row) => row.id == target.id).firstOrNull;
+    if (current == null) throw StateError('SHARE_ACCESS_CHANGED');
+    await _mutate('update', target, current);
+  }
+
+  @override
+  Future<void> deleteHistoryRecord(LogEntry log) async {
+    final current = _rows.where((row) => row.id == log.id).firstOrNull;
+    if (current == null) throw StateError('SHARE_ACCESS_CHANGED');
+    await _mutate('delete', current, current);
+  }
+
+  @override
+  Future<void> restoreHistoryRecord(LogEntry log, int? baseVersion) async {
+    if (currentSessionReadOnly) throw StateError('SHARE_ACCESS_CHANGED');
+    final revision =
+        target.source == 'personal' ? session.snapshotRevision : baseVersion;
+    if (revision == null) throw StateError('VERSION_CONFLICT');
+    await sharing.mutateSharedRecord(
+      session,
+      {
+        'operation': 'restore',
+        'syncId': log.id,
+        if (target.source == 'personal')
+          'expectedRevision': revision
+        else
+          'baseVersion': revision,
+        'confirm': true,
+      },
+      expectedScope: scope,
+    );
+    await refresh();
+    if (error != null) throw error!;
+  }
+
   @override
   Future<void> deleteLog(int index) => deleteLogById(_rows[index].id);
   @override
@@ -276,9 +334,6 @@ class SharedWorkbenchProvider extends LogProvider {
     if (propagateErrors && error != null) throw error!;
   }
 
-  @override
-  Future<void> undoLastLog() async =>
-      throw StateError('SHARE_PERMISSION_DENIED');
   @override
   Future<void> clearAllLogs() async =>
       throw StateError('SHARE_PERMISSION_DENIED');
