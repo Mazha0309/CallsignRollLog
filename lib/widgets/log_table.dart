@@ -167,6 +167,7 @@ class _LogTableState extends State<LogTable> {
     );
     try {
       await logProvider.updateLogFromOriginal(original, finalPatch);
+      FocusManager.instance.primaryFocus?.unfocus();
     } catch (error) {
       if (!mounted) return;
       messenger?.showLoggedSnackBar(
@@ -239,6 +240,7 @@ class _LogTableState extends State<LogTable> {
       );
       return;
     }
+    FocusManager.instance.primaryFocus?.unfocus();
     _cancelEditing();
   }
 
