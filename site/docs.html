@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>使用手册 · CRL Callsign Roll Log</title>
-<meta name="description" content="Callsign Roll Log 使用手册目录。注册、登录、加好友、邀请一起记，以及服务器的几种部署、配置和继续开发，各是一页。">
+<title>文档 · CRL Callsign Roll Log</title>
+<meta name="description" content="Callsign Roll Log 文档。客户端使用、服务端部署、配置维护和开发接口分开整理。">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Callsign Roll Log">
-<meta property="og:title" content="使用手册 · CRL Callsign Roll Log">
-<meta property="og:description" content="Callsign Roll Log 使用手册目录。注册、登录、加好友、邀请一起记，以及服务器的几种部署、配置和继续开发，各是一页。">
+<meta property="og:title" content="文档 · CRL Callsign Roll Log">
+<meta property="og:description" content="Callsign Roll Log 文档。客户端使用、服务端部署、配置维护和开发接口分开整理。">
 <meta property="og:url" content="https://crl.mazha0309.com/docs.html">
 <meta property="og:image" content="https://crl.mazha0309.com/icon.png">
 <meta name="twitter:card" content="summary">
@@ -40,7 +40,8 @@
 <button class="rail-toggle" type="button" aria-expanded="false">手册目录</button>
 <nav class="sidenav" aria-label="手册分页">
 <a class="overview" href="docs.html" aria-current="page">概述</a>
-<p>使用</p>
+<p>客户端</p>
+<a href="docs/client.html">客户端总览</a>
 <a href="docs/register.html">注册账号</a>
 <a href="docs/login.html">登录</a>
 <a href="docs/friends.html">加好友</a>
@@ -48,13 +49,15 @@
 <a href="docs/invite-code.html">用邀请码加入</a>
 <a href="docs/apply.html">申请加入一场</a>
 <a href="docs/local.html">自己记一场</a>
+<a href="docs/restore.html">撤销与重做</a>
 <a href="docs/export.html">导出、词库和备份</a>
 <a href="docs/cloud.html">换一台设备</a>
 <a href="docs/share.html">把已有会话给另一个账号</a>
 <a href="docs/public.html">发公开页</a>
 <a href="docs/files.html">数据在这台设备的哪里</a>
 <a href="docs/install.html">安装客户端</a>
-<p>部署</p>
+<p>服务端</p>
+<a href="docs/server.html">服务端总览</a>
 <a href="docs/deploy.html">开始之前</a>
 <a href="docs/deploy-compose.html">Docker Compose 一键</a>
 <a href="docs/deploy-docker.html">已经克隆好的 Docker</a>
@@ -64,15 +67,36 @@
 <a href="docs/web.html">网页客户端</a>
 <a href="docs/update.html">更新已有服务器</a>
 <a href="docs/https.html">前面加 HTTPS</a>
-<p>配置</p>
+<p>服务端配置</p>
 <a href="docs/config.html">配置</a>
-<p>继续开发</p>
+<p>开发与接口</p>
 <a href="docs/dev.html">继续开发</a>
+<a href="https://github.com/Mazha0309/CallsignRollLogServer/tree/main/docs">服务端 API 文档</a>
 </nav></aside>
 <article class="wrap doc contents">
-  <h1>使用手册</h1>
-<p class="lead">左侧为目录，右侧为当前页说明。按钮名称与软件界面一致。仅在本机记录时不需要账号。共同记录时，双方须在<strong>同一台</strong>服务器上分别注册。账号不能跨服务器使用。</p>
-  <h2>四个页面</h2>
+  <h1>文档</h1>
+<p class="lead">按使用者、维护者和开发者分开整理。先选择你要解决的事情，再进入具体步骤。按钮名称与软件界面一致。</p>
+  <div class="doc-index-grid">
+    <a class="doc-index-card" href="docs/client.html">
+      <p class="doc-kicker">CLIENT</p>
+      <h3>客户端</h3>
+      <p>安装、首次使用、本机记录、好友协作、公开页面，以及导出和本机数据管理。</p>
+      <p class="doc-link-list">从客户端总览开始<span>安装 · 记录 · 协作 · 数据</span></p>
+    </a>
+    <a class="doc-index-card" href="docs/server.html">
+      <p class="doc-kicker">SERVER</p>
+      <h3>服务端</h3>
+      <p>部署一台自己的服务器，创建首个管理员，配置网页客户端、HTTPS、更新和备份。</p>
+      <p class="doc-link-list">从服务端总览开始<span>部署 · 管理 · 配置 · 维护</span></p>
+    </a>
+    <a class="doc-index-card" href="docs/dev.html">
+      <p class="doc-kicker">DEVELOPMENT</p>
+      <h3>开发与接口</h3>
+      <p>客户端和服务端的源码入口、构建检查、迁移规则，以及服务端 API 文档索引。</p>
+      <p class="doc-link-list">从继续开发开始<span>源码 · 构建 · API · 测试</span></p>
+    </a>
+  </div>
+  <h2>客户端的四个页面</h2>
   <p>宽屏显示在左侧，窄屏显示在底部或抽屉中：</p>
   <ul>
     <li><strong>点名台</strong>：填写当前记录并查看记录表。没有当前会话时，此页提示先新建会话或加入协作，不能在此注册。</li>
@@ -95,10 +119,17 @@
       <tr><td>凭邀请码加入</td><td>用邀请码加入</td><td>邀请码是旧入口，不是公开页链接</td></tr>
       <tr><td>申请加入好友开放的会话</td><td>申请加入一场</td><td>仅看到标题表示尚未加入</td></tr>
       <tr><td>仅在本机记录</td><td>自己记一场</td><td>结束记录不会上传，也不会公开</td></tr>
+      <tr><td>撤回刚才的修改或删除</td><td>撤销与重做</td><td>工作台按钮是「撤销」和「重做」，不是单独的「恢复最近删除」</td></tr>
+      <tr><td>把记录给另一个账号</td><td>把已有会话给另一个账号</td><td>这是账号共享，不等于好友协作，也不等于公开页</td></tr>
+      <tr><td>发布不需要登录的页面</td><td>发公开页</td><td>公开 Live Share 和公开归档是两种不同入口</td></tr>
     </tbody>
   </table>
   </div>
-  <p>服务器是另一套程序。仅在本机记录时不必安装。需要注册、好友、共同记录或公开页时，从左侧「部署」选择一种安装方式，完成后创建第一位管理员，再注册普通账号。</p>
+  <h2>服务器是另一套程序</h2>
+  <p>仅在本机记录时不必安装服务端。需要注册、好友、共同记录、个人云或公开页时，进入<a href="docs/server.html">服务端总览</a>，选择一种部署方式，完成后创建第一位管理员，再让成员注册账号。</p>
+  <div class="callout">
+    <p>客户端文档负责“怎么使用记录软件”，服务端文档负责“怎么把服务跑起来和维护好”。接口字段与错误码保留在服务端仓库的 API 文档中，官网只提供入口，避免两份内容逐渐不一致。</p>
+  </div>
 
 </article>
 </div>

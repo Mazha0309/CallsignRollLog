@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>服务端总览 · 使用手册 · CRL</title>
+<meta name="description" content="Callsign Roll Log 服务端部署、管理和维护文档总览。">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Callsign Roll Log">
+<meta property="og:title" content="服务端总览 · 使用手册 · CRL">
+<meta property="og:description" content="Callsign Roll Log 服务端部署、管理和维护文档总览。">
+<meta property="og:url" content="https://crl.mazha0309.com/docs/server.html">
+<meta property="og:image" content="https://crl.mazha0309.com/icon.png">
+<meta name="twitter:card" content="summary">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../icon.png" type="image/png">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header>
+  <div class="wrap hd">
+    <a class="brand" href="../index.html"><img src="../icon.png" alt=""><span class="t">CRL <span>Callsign Roll Log</span></span></a>
+    <nav class="site" id="nav"><a href="../index.html#features">功能</a><a href="../index.html#collab">协作</a><a href="../docs.html" aria-current="page">文档</a><a href="../index.html#download">下载</a><a href="../index.html#open">开源</a></nav>
+    <button class="ic" id="hamb" aria-label="菜单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <button class="ic" id="theme" aria-label="深浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path id="tg" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<main>
+<div class="frame">
+<aside class="rail">
+<button class="rail-toggle" type="button" aria-expanded="false">手册目录</button>
+<nav class="sidenav" aria-label="手册分页">
+<a class="overview" href="../docs.html">概述</a>
+<p>客户端</p>
+<a href="client.html">客户端总览</a><a href="register.html">注册账号</a><a href="login.html">登录</a><a href="friends.html">加好友</a><a href="invite.html">邀请别人一起记</a><a href="invite-code.html">用邀请码加入</a><a href="apply.html">申请加入一场</a><a href="local.html">自己记一场</a><a href="restore.html">撤销与重做</a><a href="export.html">导出、词库和备份</a><a href="cloud.html">换一台设备</a><a href="share.html">把已有会话给另一个账号</a><a href="public.html">发公开页</a><a href="files.html">数据在这台设备的哪里</a><a href="install.html">安装客户端</a>
+<p>服务端</p>
+<a href="server.html" aria-current="page">服务端总览</a><a href="deploy.html">开始之前</a><a href="deploy-compose.html">Docker Compose 一键</a><a href="deploy-docker.html">已经克隆好的 Docker</a><a href="deploy-node.html">原生 Node.js 一键</a><a href="deploy-run.html">直接运行</a><a href="admin.html">第一个管理员</a><a href="web.html">网页客户端</a><a href="update.html">更新已有服务器</a><a href="https.html">前面加 HTTPS</a><a href="config.html">配置</a>
+<p>开发与接口</p>
+<a href="dev.html">继续开发</a><a href="https://github.com/Mazha0309/CallsignRollLogServer/tree/main/docs">服务端 API 文档</a>
+</nav></aside>
+<article class="wrap doc">
+  <h1>服务端总览</h1>
+  <p class="lead">服务端是客户端的可选配套程序，负责账号认证、共享会话、好友协作、个人云、成员门户、管理后台和公开页面。只在本机记录时不需要部署它。</p>
+
+  <h2>部署后的基本流程</h2>
+  <ol>
+    <li><strong>准备机器</strong>。选择 Docker Compose、已经克隆好的 Docker、原生 Node.js 或直接运行。新机器通常从<a href="deploy-compose.html">Docker Compose 一键</a>开始。</li>
+    <li><strong>配置密钥和数据目录</strong>。先读<a href="deploy.html">开始之前</a>。四把密钥必须分别生成并长期保留，数据库位于服务端的 <code>data/openlogtool.db</code>。</li>
+    <li><strong>确认服务可用</strong>。先在本机检查根页面和 <code>/api/v1/server-info</code>，确认进程正常后再继续。</li>
+    <li><strong>创建第一位管理员</strong>。打开 <code>/bootstrap</code>，使用 <code>ADMIN_BOOTSTRAP_TOKEN</code> 完成初始化，步骤见<a href="admin.html">第一个管理员</a>。</li>
+    <li><strong>配置公网入口</strong>。对外提供服务时，把 Node 放在 HTTPS 反向代理后面，代理要转发普通 HTTP、WebSocket 和需要的公开页面路径。具体见<a href="https.html">前面加 HTTPS</a>。</li>
+    <li><strong>连接客户端</strong>。在客户端「设置 → 服务器与账户」填写服务器根地址。成员分别注册后，才能使用好友、协作和个人云。</li>
+  </ol>
+
+  <h2>选择部署方式</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>方式</th><th>适用情况</th><th>入口</th></tr></thead>
+    <tbody>
+      <tr><td>Docker Compose 一键</td><td>新的 Linux 机器，已安装 Git、Docker 和 Compose v2</td><td><a href="deploy-compose.html">开始部署</a></td></tr>
+      <tr><td>已经克隆好的 Docker</td><td>需要先编辑 <code>.env</code>、指定 npm 镜像或手动控制构建</td><td><a href="deploy-docker.html">开始部署</a></td></tr>
+      <tr><td>原生 Node.js 一键</td><td>不使用 Docker，机器已有 Node.js 24.18+ 和 npm</td><td><a href="deploy-node.html">开始部署</a></td></tr>
+      <tr><td>直接运行</td><td>已经完成依赖安装，需要自己控制进程管理和日志</td><td><a href="deploy-run.html">开始运行</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>服务器上有哪些入口</h2>
+  <ul>
+    <li><code>/connect</code> 提供可复制的服务器地址和二维码。安装网页客户端后，这里还会出现客户端入口。</li>
+    <li><code>/client/</code> 是可选的网页客户端。它和服务端放在一起时，成员不需要再填写第二套地址。</li>
+    <li><code>/app</code> 是成员门户。好友、会话、账户和公开归档等管理操作在这里完成。</li>
+    <li><code>/admin</code> 是管理员后台。用户、服务器设置、运行状态、备份和维护操作与普通成员门户分开。</li>
+    <li><code>/live</code> 和相关公开页面用于只读分享。公开链接不等于登录账号，也不等于好友协作。</li>
+  </ul>
+
+  <h2>日常维护</h2>
+  <ul>
+    <li><a href="config.html">配置</a>说明环境变量、注册开关、网页客户端和跨域。</li>
+    <li><a href="update.html">更新已有服务器</a>说明如何先构建、备份数据库，再替换并重启。</li>
+    <li>整库备份只覆盖服务端数据库，不包含 <code>.env</code> 和成员设备上的本机数据库。更换机器时两类文件都要按备份策略保留。</li>
+    <li>服务端的字段、权限和错误码以<a href="https://github.com/Mazha0309/CallsignRollLogServer/tree/main/docs">仓库 API 文档</a>为准，官网总览只说明入口和使用顺序。</li>
+  </ul>
+  <div class="callout">
+    <p>服务端只有一个 Node 进程可以安全地同时持有同一份 SQLite 数据库、实时连接和限流状态。不要为了扩容而直接启动多个进程打开同一个 <code>data/openlogtool.db</code>。</p>
+  </div>
+</article>
+</div>
+</main>
+<footer><div class="wrap foot"><span>CRL · Callsign Roll Log · © 2026 Mazha0309 · BG5CRL · AGPL-3.0</span><nav><a href="../index.html">首页</a><a href="../index.html#download">下载</a><a href="https://github.com/Mazha0309/CallsignRollLog">客户端仓库</a><a href="https://github.com/Mazha0309/CallsignRollLogServer">服务端仓库</a><a href="https://github.com/Mazha0309/CallsignRollLog/issues">反馈</a></nav></div></footer>
+<script>
+(function(){
+  var root=document.documentElement,KEY='crl-theme',saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
+  root.setAttribute('data-theme',saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+  function tg(){document.getElementById('tg').setAttribute('d',root.getAttribute('data-theme')==='dark'?'M12 3v2m0 14v2M5.6 5.6l1.4 1.4m10 10 1.4 1.4M3 12h2m14 0h2M5.6 18.4l1.4-1.4m10-10 1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z':'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z');}tg();
+  document.getElementById('theme').addEventListener('click',function(){var n=root.getAttribute('data-theme')==='dark'?'light':'dark';root.setAttribute('data-theme',n);tg();try{localStorage.setItem(KEY,n);}catch(e){}});
+  var nav=document.getElementById('nav');document.getElementById('hamb').addEventListener('click',function(){nav.classList.toggle('open');});nav.addEventListener('click',function(e){if(e.target.tagName==='A')nav.classList.remove('open');});
+  var toggle=document.querySelector('.rail-toggle');if(toggle)toggle.addEventListener('click',function(){var rail=toggle.closest('.rail'),open=rail.classList.toggle('open');toggle.setAttribute('aria-expanded',open?'true':'false');});
+  var cur=document.querySelector('.sidenav a[aria-current=page]');if(cur){var rail=cur.closest('.rail');if(rail&&matchMedia('(min-width:861px)').matches)rail.scrollTop=Math.max(0,cur.offsetTop-rail.clientHeight/3);}
+})();
+</script>
+</body>
+</html>

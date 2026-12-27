@@ -113,6 +113,15 @@ footer{padding:26px 0 44px;border-top:1px solid var(--rule)}
 .frame .doc.wrap{max-width:none;margin:0;padding:32px 40px 72px}
 .callout{margin:1em 0 1.2em;padding:12px 14px;background:var(--sunken);border:1px solid var(--rule);border-radius:8px}
 .callout p{margin:.35em 0}
+.doc-index-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:1.1em 0 1.7em}
+.doc-index-card{display:flex;flex-direction:column;min-height:190px;padding:18px;background:var(--surface);border:1px solid var(--rule);border-radius:10px;text-decoration:none;color:var(--ink);box-shadow:0 1px 1px color-mix(in srgb,var(--ink) 4%,transparent)}
+.doc-index-card:hover{border-color:var(--rule-2);transform:translateY(-1px)}
+.doc-index-card .doc-kicker{margin:0 0 10px;color:var(--ink-3);font-size:12px;letter-spacing:.08em;font-weight:600}
+.doc-index-card h3{margin:0 0 8px;font-size:19px;color:var(--ink)}
+.doc-index-card p{margin:0;color:var(--ink-2);font-size:14px;line-height:1.6}
+.doc-index-card .doc-link-list{margin-top:auto;padding-top:16px;color:var(--brand);font-size:13px}
+.doc-index-card .doc-link-list span{display:block;margin-top:2px}
+@media (max-width:900px){.doc-index-grid{grid-template-columns:1fr 1fr}}
 @media (max-width:860px){
   .frame{display:block;max-width:none}
   .rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--rule);padding:8px 12px 10px}
@@ -121,3 +130,4 @@ footer{padding:26px 0 44px;border-top:1px solid var(--rule)}
   .rail.open .sidenav{display:block}
   .frame .doc.wrap{padding:22px 16px 48px}
 }
+@media (max-width:600px){.doc-index-grid{grid-template-columns:1fr}}

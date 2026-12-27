@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>撤销与重做 · 使用手册 · CRL</title>
+<meta name="description" content="Callsign Roll Log 中使用撤销和重做恢复最近的记录操作。">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Callsign Roll Log">
+<meta property="og:title" content="撤销与重做 · 使用手册 · CRL">
+<meta property="og:description" content="Callsign Roll Log 中使用撤销和重做恢复最近的记录操作。">
+<meta property="og:url" content="https://crl.mazha0309.com/docs/restore.html">
+<meta property="og:image" content="https://crl.mazha0309.com/icon.png">
+<meta name="twitter:card" content="summary">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../icon.png" type="image/png">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header>
+  <div class="wrap hd">
+    <a class="brand" href="../index.html"><img src="../icon.png" alt=""><span class="t">CRL <span>Callsign Roll Log</span></span></a>
+    <nav class="site" id="nav"><a href="../index.html#features">功能</a><a href="../index.html#collab">协作</a><a href="../docs.html" aria-current="page">文档</a><a href="../index.html#download">下载</a><a href="../index.html#open">开源</a></nav>
+    <button class="ic" id="hamb" aria-label="菜单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <button class="ic" id="theme" aria-label="深浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path id="tg" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<main>
+<div class="frame">
+<aside class="rail">
+<button class="rail-toggle" type="button" aria-expanded="false">手册目录</button>
+<nav class="sidenav" aria-label="手册分页">
+<a class="overview" href="../docs.html">概述</a>
+<p>客户端</p>
+<a href="client.html">客户端总览</a><a href="register.html">注册账号</a><a href="login.html">登录</a><a href="friends.html">加好友</a><a href="invite.html">邀请别人一起记</a><a href="invite-code.html">用邀请码加入</a><a href="apply.html">申请加入一场</a><a href="local.html">自己记一场</a><a href="restore.html" aria-current="page">撤销与重做</a><a href="export.html">导出、词库和备份</a><a href="cloud.html">换一台设备</a><a href="share.html">把已有会话给另一个账号</a><a href="public.html">发公开页</a><a href="files.html">数据在这台设备的哪里</a><a href="install.html">安装客户端</a>
+<p>服务端</p>
+<a href="server.html">服务端总览</a><a href="deploy.html">开始之前</a><a href="deploy-compose.html">Docker Compose 一键</a><a href="deploy-docker.html">已经克隆好的 Docker</a><a href="deploy-node.html">原生 Node.js 一键</a><a href="deploy-run.html">直接运行</a><a href="admin.html">第一个管理员</a><a href="web.html">网页客户端</a><a href="update.html">更新已有服务器</a><a href="https.html">前面加 HTTPS</a><a href="config.html">配置</a>
+<p>开发与接口</p>
+<a href="dev.html">继续开发</a><a href="https://github.com/Mazha0309/CallsignRollLogServer/tree/main/docs">服务端 API 文档</a>
+</nav></aside>
+<article class="wrap doc">
+  <h1>撤销与重做</h1>
+  <p class="lead">删除记录后，在点名台使用「撤销」即可恢复最近一次记录操作。这里的界面按钮是「撤销」和「重做」，不再单独设置一个「恢复最近删除」按钮。</p>
+
+  <h2>在客户端里操作</h2>
+  <ol>
+    <li>打开包含目标记录的会话，进入「点名台」。</li>
+    <li>在记录表下方找到「撤销」和「重做」两个按钮。</li>
+    <li>点击「撤销」回退最近一次可回退的记录变更。删除记录时，撤销会把该记录恢复到表中。</li>
+    <li>撤销之后点击「重做」，会再次执行刚才撤销的操作。完成新的修改后，原来的重做路径会被清空。</li>
+  </ol>
+
+  <div class="scroll">
+  <table>
+    <thead><tr><th>按钮</th><th>作用</th><th>什么时候可用</th></tr></thead>
+    <tbody>
+      <tr><td>撤销</td><td>回退最近一次记录修改、删除或清空操作。删除和清空记录时会尝试恢复原记录。</td><td>当前会话仍可写入，并且存在可回退的操作</td></tr>
+      <tr><td>重做</td><td>重新执行已经撤销的记录操作。比如把刚恢复的删除再次执行。</td><td>刚刚完成过撤销，且没有新的记录变更</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>快捷键</h2>
+  <ul>
+    <li>Windows、Linux 和网页端通常使用 <code>Ctrl+Z</code> 撤销。</li>
+    <li>Windows、Linux 和网页端通常使用 <code>Ctrl+Shift+Z</code> 或 <code>Ctrl+Y</code> 重做。</li>
+    <li>macOS 使用 <code>⌘Z</code> 撤销，使用 <code>⌘⇧Z</code> 重做。</li>
+  </ul>
+
+  <h2>按钮不可用时</h2>
+  <ul>
+    <li>按钮变灰表示当前没有对应的撤销或重做操作。</li>
+    <li>只读会话、已关闭的会话或没有编辑权限时，不能用它修改记录。</li>
+    <li>撤销栈属于客户端当前运行期间的操作记录，不是长期回收站。关闭或重启客户端后，不能依靠「撤销」找回已经永久删除的本机数据。</li>
+    <li>要保留长期可恢复的副本，请在删除前使用<a href="export.html">导出、词库和备份</a>中的本机数据库备份。</li>
+  </ul>
+
+  <h2>网页门户中的「恢复」</h2>
+  <p>网页门户有另一套单条记录恢复入口。打开会话详情，勾选「显示已删除」，找到带有已删除标记的记录后点击「恢复」。这个操作针对服务端已经标记为删除的单条记录，和客户端工作台的撤销栈是两套机制。</p>
+  <p>管理员在管理后台的会话详情中也可以用相同流程恢复记录。整库备份恢复则是服务器维护操作，影响所有账号和会话，见<a href="server.html">服务端总览</a>和<a href="update.html">更新已有服务器</a>。</p>
+
+  <div class="callout">
+    <p>「结束记录」不会删除已有记录。仍要继续记录时，在会话页使用「继续记录」或「重新激活」。只有删除记录、清空记录或永久删除本机数据才涉及数据恢复边界。</p>
+  </div>
+</article>
+</div>
+</main>
+<footer><div class="wrap foot"><span>CRL · Callsign Roll Log · © 2026 Mazha0309 · BG5CRL · AGPL-3.0</span><nav><a href="../index.html">首页</a><a href="../index.html#download">下载</a><a href="https://github.com/Mazha0309/CallsignRollLog">客户端仓库</a><a href="https://github.com/Mazha0309/CallsignRollLogServer">服务端仓库</a><a href="https://github.com/Mazha0309/CallsignRollLog/issues">反馈</a></nav></div></footer>
+<script>
+(function(){
+  var root=document.documentElement,KEY='crl-theme',saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
+  root.setAttribute('data-theme',saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+  function tg(){document.getElementById('tg').setAttribute('d',root.getAttribute('data-theme')==='dark'?'M12 3v2m0 14v2M5.6 5.6l1.4 1.4m10 10 1.4 1.4M3 12h2m14 0h2M5.6 18.4l1.4-1.4m10-10 1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z':'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z');}tg();
+  document.getElementById('theme').addEventListener('click',function(){var n=root.getAttribute('data-theme')==='dark'?'light':'dark';root.setAttribute('data-theme',n);tg();try{localStorage.setItem(KEY,n);}catch(e){}});
+  var nav=document.getElementById('nav');document.getElementById('hamb').addEventListener('click',function(){nav.classList.toggle('open');});nav.addEventListener('click',function(e){if(e.target.tagName==='A')nav.classList.remove('open');});
+  var toggle=document.querySelector('.rail-toggle');if(toggle)toggle.addEventListener('click',function(){var rail=toggle.closest('.rail'),open=rail.classList.toggle('open');toggle.setAttribute('aria-expanded',open?'true':'false');});
+  var cur=document.querySelector('.sidenav a[aria-current=page]');if(cur){var rail=cur.closest('.rail');if(rail&&matchMedia('(min-width:861px)').matches)rail.scrollTop=Math.max(0,cur.offsetTop-rail.clientHeight/3);}
+})();
+</script>
+</body>
+</html>
