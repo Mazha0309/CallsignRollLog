@@ -296,6 +296,38 @@ void main() {
   });
 
   testWidgets(
+      'publishing from the session bar opens the invite dialog immediately while collaboration is still catching up',
+      (tester) async {
+    final rows = [
+      _session(id: 'current-session', title: '本地私有点名', status: 'active')
+    ];
+    final collaboration = _CatchingUpAfterPublishCollaborationProvider();
+    final social = _HubSharingProvider();
+    await tester.pumpWidget(_SessionHubTestApp(
+      sessionProvider: _FakeSessionProvider(
+          sessions: rows, currentSessionId: 'current-session'),
+      logProvider: LogProvider(
+          sessionListLoader: () async => rows,
+          sessionLogPageLoader: (_, __, ___) async => []),
+      collaborationProvider: collaboration,
+      serverProvider: _LoggedInServerProvider(),
+      sharingProvider: social,
+    ));
+    await tester.pumpAndSettle();
+    final enable = find.byKey(const Key('invite-current-session-friend'));
+    await tester.ensureVisible(enable);
+    await tester.pumpAndSettle();
+    await tester.tap(enable);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-session-upload')));
+    await tester.pumpAndSettle();
+    expect(collaboration.publishCalls, 1);
+    expect(collaboration.isOwner, isFalse);
+    expect(
+        find.byKey(const Key('session-friend-invite-dialog')), findsOneWidget);
+  });
+
+  testWidgets(
       'a logged-out collaborative replica is not presented as an ordinary local session',
       (tester) async {
     final rows = [
@@ -1139,6 +1171,21 @@ class _HubCollaborationProvider extends CollaborationProvider {
       {bool promotePersonalShare = false}) async {
     publishCalls++;
     collaborative = true;
+    notifyListeners();
+  }
+}
+
+class _CatchingUpAfterPublishCollaborationProvider
+    extends _HubCollaborationProvider {
+  bool _ownerReady = false;
+  @override
+  bool get isOwner => collaborative && _ownerReady;
+  @override
+  Future<void> publishCurrentSession(
+      {bool promotePersonalShare = false}) async {
+    publishCalls++;
+    collaborative = true;
+    _ownerReady = false;
     notifyListeners();
   }
 }

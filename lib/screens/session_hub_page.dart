@@ -23,6 +23,7 @@ import 'package:openlogtool/widgets/session_details_panel.dart';
 import 'package:openlogtool/widgets/session_title_editor.dart';
 import 'package:openlogtool/widgets/settings/server_account_settings.dart';
 import 'package:openlogtool/widgets/settings/settings_ui.dart';
+import 'package:openlogtool/utils/session_name_template.dart';
 import 'package:provider/provider.dart';
 
 class _OptionalServerSettings extends StatelessWidget {
@@ -115,9 +116,24 @@ class _CurrentSessionInviteButtonState
         server.accountId == accountId &&
         sessions.currentSession?.sessionId == sessionId &&
         sessions.currentSession?.status == 'active';
+    bool isSameAccountAndSession() =>
+        mounted &&
+        server.isLoggedIn &&
+        server.serverUrl == origin &&
+        server.accountId == accountId &&
+        sessions.currentSession?.sessionId == sessionId;
     setState(() => _working = true);
     try {
-      if (collaboration.binding == null && !await widget.publish()) return;
+      if (collaboration.binding == null) {
+        final published = await widget.publish();
+        if (!published || !mounted) return;
+        // Immediately after publishing, the collaboration provider may still
+        // be catching up, so isOwner can briefly be false. The publish itself
+        // already proved ownership; continue straight to the invite dialog.
+        if (!isSameAccountAndSession()) return;
+        await widget.invite();
+        return;
+      }
       if (!isCurrent() ||
           collaboration.binding?.sessionId != sessionId ||
           !collaboration.isOwner) {
@@ -125,7 +141,7 @@ class _CurrentSessionInviteButtonState
       }
       await widget.invite();
     } catch (error) {
-      if (mounted && isCurrent()) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(context.l10n.operationFailed('$error'))));
       }
@@ -929,13 +945,9 @@ class SessionHubPage extends StatelessWidget {
     BuildContext context,
     VoidCallback? onSessionOpened,
   ) async {
-    final now = DateTime.now();
-    final materialLocalizations = MaterialLocalizations.of(context);
-    final defaultTitle = '${materialLocalizations.formatShortDate(now)} '
-        '${materialLocalizations.formatTimeOfDay(
-      TimeOfDay.fromDateTime(now),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    )}';
+    final settings = context.read<SettingsProvider>();
+    final defaultTitle =
+        renderSessionNameTemplate(settings.sessionNameTemplate);
     var draftTitle = defaultTitle;
     final title = await showDialog<String>(
       context: context,

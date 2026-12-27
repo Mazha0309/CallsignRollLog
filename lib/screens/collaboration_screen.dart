@@ -12,6 +12,7 @@ import 'package:openlogtool/providers/account_share_provider.dart';
 import 'package:openlogtool/providers/server_provider.dart';
 import 'package:openlogtool/providers/session_provider.dart';
 import 'package:openlogtool/providers/personal_cloud_provider.dart';
+import 'package:openlogtool/screens/social_screen.dart';
 import 'package:openlogtool/widgets/session_friend_actions.dart';
 import 'package:openlogtool/services/collaboration_sync.dart';
 import 'package:openlogtool/theme/app_theme.dart';
@@ -28,11 +29,9 @@ typedef PublicShareUriOpener = Future<bool> Function(Uri uri);
 
 enum _CloseCollaborationAction { close, discardAndClose, submitAndClose }
 
-enum _CollaborationView { overview, synchronization, access }
+enum _CollaborationView { overview, access, synchronization, publicShare }
 
 enum _SynchronizationView { offlineRecords, conflicts }
-
-enum _AccessView { members, invites, publicShare }
 
 bool _liveDraftHasCloseBlockingContent(LiveDraftFieldsDto fields) {
   bool hasText(String field) => fields[field].trim().isNotEmpty;
@@ -66,11 +65,13 @@ class CollaborationScreen extends StatefulWidget {
     this.publicShareUriOpener,
     this.focusPublicShare = false,
     this.focusParticipants = false,
+    this.focusConflicts = false,
   });
 
   final PublicShareUriOpener? publicShareUriOpener;
   final bool focusPublicShare;
   final bool focusParticipants;
+  final bool focusConflicts;
 
   @override
   State<CollaborationScreen> createState() => _CollaborationScreenState();
@@ -83,16 +84,20 @@ class _CollaborationScreenState extends State<CollaborationScreen> {
   late _CollaborationView _selectedView;
   _SynchronizationView _selectedSynchronizationView =
       _SynchronizationView.offlineRecords;
-  late _AccessView _selectedAccessView;
 
   @override
   void initState() {
     super.initState();
-    _selectedView = widget.focusPublicShare || widget.focusParticipants
-        ? _CollaborationView.access
-        : _CollaborationView.overview;
-    _selectedAccessView =
-        widget.focusPublicShare ? _AccessView.publicShare : _AccessView.members;
+    _selectedView = widget.focusPublicShare
+        ? _CollaborationView.publicShare
+        : widget.focusParticipants
+            ? _CollaborationView.access
+            : widget.focusConflicts
+                ? _CollaborationView.synchronization
+                : _CollaborationView.overview;
+    if (widget.focusConflicts) {
+      _selectedSynchronizationView = _SynchronizationView.conflicts;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         final collaboration = context.read<CollaborationProvider>();
@@ -119,14 +124,14 @@ class _CollaborationScreenState extends State<CollaborationScreen> {
           final hasKnownOwnerAccess = server.isLoggedIn &&
               collaboration.binding != null &&
               collaboration.effectiveRole == SessionRole.owner;
+          final canManageAccess = showOwnerAccess || hasKnownOwnerAccess;
           final availableViews = <_CollaborationView>[
             _CollaborationView.overview,
+            if (canManageAccess) _CollaborationView.access,
             if (collaboration.binding != null)
               _CollaborationView.synchronization,
-            if (showOwnerAccess ||
-                hasKnownOwnerAccess ||
-                widget.focusPublicShare)
-              _CollaborationView.access,
+            if (canManageAccess || widget.focusPublicShare)
+              _CollaborationView.publicShare,
           ];
           final selectedView = availableViews.contains(_selectedView)
               ? _selectedView
@@ -149,13 +154,17 @@ class _CollaborationScreenState extends State<CollaborationScreen> {
                         server,
                         sessions,
                       ),
+                    _CollaborationView.access =>
+                      _buildMembersView(collaboration, server),
                     _CollaborationView.synchronization =>
                       _buildSynchronizationView(collaboration),
-                    _CollaborationView.access => _buildAccessView(
-                        collaboration,
-                        server,
-                        showOwnerAccess: showOwnerAccess,
-                        preparingOwnerAccess: hasKnownOwnerAccess,
+                    _CollaborationView.publicShare => KeyedSubtree(
+                        key: _publicShareAnchorKey,
+                        child: showOwnerAccess
+                            ? _publicShareCard(collaboration)
+                            : _publicShareAccessRequiredCard(
+                                preparingOwnerAccess: hasKnownOwnerAccess,
+                              ),
                       ),
                   },
                 ),
@@ -183,17 +192,6 @@ class _CollaborationScreenState extends State<CollaborationScreen> {
             icon: const Icon(Icons.dashboard_outlined),
             label: Text(context.l10n.collaborationOverviewTab),
           ),
-        if (availableViews.contains(_CollaborationView.synchronization))
-          ButtonSegment(
-            value: _CollaborationView.synchronization,
-            icon: const Icon(Icons.sync_outlined),
-            label: Text(
-              problemCount == 0
-                  ? context.l10n.collaborationSyncConflictsTab
-                  : '${context.l10n.collaborationSyncConflictsTab} '
-                      '($problemCount)',
-            ),
-          ),
         if (availableViews.contains(_CollaborationView.access))
           ButtonSegment(
             value: _CollaborationView.access,
@@ -205,6 +203,23 @@ class _CollaborationScreenState extends State<CollaborationScreen> {
                     0,
                 child: const Icon(Icons.group_outlined)),
             label: Text(context.l10n.sessionPeopleTitle),
+          ),
+        if (availableViews.contains(_CollaborationView.synchronization))
+          ButtonSegment(
+            value: _CollaborationView.synchronization,
+            icon: const Icon(Icons.sync_outlined),
+            label: Text(
+              problemCount == 0
+                  ? context.l10n.collaborationSyncConflictsTab
+                  : '${context.l10n.collaborationSyncConflictsTab} '
+                      '($problemCount)',
+            ),
+          ),
+        if (availableViews.contains(_CollaborationView.publicShare))
+          ButtonSegment(
+            value: _CollaborationView.publicShare,
+            icon: const Icon(Icons.public_outlined),
+            label: Text(context.l10n.publicShareTab),
           ),
       ],
       selected: {selectedView},
@@ -223,7 +238,6 @@ class _CollaborationScreenState extends State<CollaborationScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _serverCard(server),
         if (collaboration.progressLabel.isNotEmpty ||
             collaboration.errorMessage != null ||
             collaboration.syncErrorMessage != null) ...[
@@ -327,97 +341,41 @@ class _CollaborationScreenState extends State<CollaborationScreen> {
     );
   }
 
-  Widget _buildAccessView(
+  Widget _buildMembersView(
     CollaborationProvider collaboration,
-    ServerProvider server, {
-    required bool showOwnerAccess,
-    required bool preparingOwnerAccess,
-  }) {
-    if (!showOwnerAccess) {
-      return KeyedSubtree(
-        key: _publicShareAnchorKey,
-        child: _publicShareAccessRequiredCard(
-          preparingOwnerAccess: preparingOwnerAccess,
-        ),
-      );
-    }
-
-    final availableViews = <_AccessView>[
-      _AccessView.members,
-      if (collaboration.supportsInvites) _AccessView.invites,
-      _AccessView.publicShare,
-    ];
-    final selected = availableViews.contains(_selectedAccessView)
-        ? _selectedAccessView
-        : _AccessView.members;
+    ServerProvider server,
+  ) {
+    final social = context.watch<AccountShareProvider?>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppSectionTabs<_AccessView>(
-          key: const Key('collaboration-access-view-selector'),
-          secondary: true,
-          segments: [
-            ButtonSegment(
-              value: _AccessView.members,
-              icon: RequestBadge(
-                  count: context
-                          .watch<AccountShareProvider?>()
-                          ?.pendingSessionApplications(
-                              collaboration.binding?.sessionId) ??
-                      0,
-                  child: const Icon(Icons.people_outline)),
-              label: Text(
-                '${context.l10n.membersTitle} '
-                '(${collaboration.members.length})',
-              ),
-            ),
-            if (collaboration.supportsInvites)
-              ButtonSegment(
-                value: _AccessView.invites,
-                icon: const Icon(Icons.mark_email_unread_outlined),
-                label: Text(
-                  '${context.l10n.legacyInviteCodes} '
-                  '(${collaboration.invites.length})',
-                ),
-              ),
-            ButtonSegment(
-              value: _AccessView.publicShare,
-              icon: const Icon(Icons.public_outlined),
-              label: Text(
-                '${context.l10n.publicShareManagement} '
-                '(${collaboration.publicShares.length})',
-              ),
-            ),
-          ],
-          selected: {selected},
-          onSelectionChanged: (selection) {
-            if (selection.isEmpty) return;
-            setState(() => _selectedAccessView = selection.first);
-          },
-        ),
-        const SizedBox(height: 12),
-        switch (selected) {
-          _AccessView.members => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if ((context.watch<AccountShareProvider?>()?.supportsFriends ??
-                        false) &&
-                    collaboration.binding != null) ...[
-                  SessionPeopleActions(
-                      key: ValueKey(collaboration.binding!.sessionId),
-                      sessionId: collaboration.binding!.sessionId),
-                  const SizedBox(height: AppSpace.md),
-                ],
-                _memberManagementCard(collaboration, server),
-              ],
-            ),
-          _AccessView.invites => _inviteManagementCard(collaboration),
-          _AccessView.publicShare => KeyedSubtree(
-              key: _publicShareAnchorKey,
-              child: _publicShareCard(collaboration),
-            ),
-        },
+        if ((social?.supportsFriends ?? false) &&
+            collaboration.binding != null) ...[
+          SessionPeopleActions(
+              key: ValueKey(collaboration.binding!.sessionId),
+              sessionId: collaboration.binding!.sessionId),
+          const SizedBox(height: AppSpace.md),
+        ],
+        _memberManagementCard(collaboration, server),
+        if (collaboration.supportsInvites) ...[
+          const SizedBox(height: AppSpace.md),
+          _legacyInvitesCard(collaboration),
+        ],
       ],
+    );
+  }
+
+  Widget _legacyInvitesCard(CollaborationProvider collaboration) {
+    return Card(
+      key: const Key('legacy-invite-codes-card'),
+      child: ExpansionTile(
+        key: const Key('legacy-invite-codes-tile'),
+        leading: const Icon(Icons.mark_email_unread_outlined),
+        title: Text(context.l10n.legacyInviteCodes),
+        subtitle: Text(context.l10n.legacyInviteCodesHint),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [_inviteManagementContent(collaboration)],
+      ),
     );
   }
 
@@ -868,30 +826,6 @@ class _CollaborationScreenState extends State<CollaborationScreen> {
     );
   }
 
-  Widget _serverCard(ServerProvider server) {
-    return Card(
-      child: ListTile(
-        leading: Icon(
-          server.isLoggedIn ? Icons.cloud_done : Icons.cloud_off,
-        ),
-        title: Text(
-          server.isLoggedIn
-              ? server.username ?? context.l10n.serverLoggedIn
-              : context.l10n.serverNotLoggedIn,
-        ),
-        subtitle: Text(
-          server.isLoggedIn
-              ? context.l10n.collaborationServerAccount(
-                  server.serverUrl,
-                  server.accountId ?? '',
-                )
-              : context.l10n.collaborationServerLoginHint,
-        ),
-        isThreeLine: server.isLoggedIn,
-      ),
-    );
-  }
-
   Widget _statusCard(CollaborationProvider collaboration) {
     final error = collaboration.errorMessage ?? collaboration.syncErrorMessage;
     final errorCode = collaboration.errorMessage != null
@@ -1068,30 +1002,71 @@ class _CollaborationScreenState extends State<CollaborationScreen> {
                 collaboration.state == CollaborationState.publishing ||
                 failedPublish)
               FilledButton.icon(
+                key: const Key('publish-collaboration-session'),
                 onPressed: collaboration.isBusy
                     ? null
                     : () => _run(
                           () async {
                             if (isLocal) {
-                              await confirmAndPublishCurrentSession(context);
-                            } else {
-                              final cloud =
-                                  context.read<PersonalCloudProvider?>();
-                              if (cloud == null) {
-                                await collaboration.publishCurrentSession();
-                              } else {
-                                await cloud.runWithPersonalSyncPaused(
-                                    collaboration.publishCurrentSession);
+                              final published =
+                                  await confirmAndPublishCurrentSession(
+                                      context);
+                              if (!published || !mounted) return null;
+                              final social =
+                                  context.read<AccountShareProvider?>();
+                              if (social?.supportsFriends == true) {
+                                final current = context
+                                    .read<SessionProvider>()
+                                    .currentSession;
+                                if (current == null || !mounted) return null;
+                                final result =
+                                    await showSessionInvitationDialog(
+                                  context,
+                                  sessionId: current.sessionId,
+                                  sessionTitle: current.title,
+                                );
+                                if (!mounted) return null;
+                                if (result == SessionInvitationResult.friends) {
+                                  await Navigator.push<void>(
+                                    context,
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => const SocialScreen(),
+                                    ),
+                                  );
+                                } else if (result ==
+                                    SessionInvitationResult.sent) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(context.l10n.socialPending),
+                                    ),
+                                  );
+                                }
                               }
+                              return null;
+                            }
+                            final cloud =
+                                context.read<PersonalCloudProvider?>();
+                            if (cloud == null) {
+                              await collaboration.publishCurrentSession();
+                            } else {
+                              await cloud.runWithPersonalSyncPaused(
+                                  collaboration.publishCurrentSession);
                             }
                             return null;
                           },
-                          success: context.l10n.publishSessionSucceeded,
+                          success: isLocal
+                              ? null
+                              : context.l10n.publishSessionSucceeded,
                         ),
                 icon: const Icon(Icons.cloud_upload),
                 label: Text(
                   isLocal
-                      ? context.l10n.publishCollaborationSession
+                      ? (context
+                                  .watch<AccountShareProvider?>()
+                                  ?.supportsFriends ==
+                              true
+                          ? context.l10n.publishAndInviteSession
+                          : context.l10n.publishCollaborationSession)
                       : context.l10n.retryPublishSession,
                 ),
               )
@@ -1165,8 +1140,11 @@ class _CollaborationScreenState extends State<CollaborationScreen> {
   }
 
   String _overviewSyncLabel(CollaborationProvider collaboration) {
-    if (collaboration.conflictCount > 0 ||
-        collaboration.rejectedCount > 0 ||
+    if (collaboration.conflictCount > 0) {
+      return context.l10n
+          .collaborationOverviewConflictCount(collaboration.conflictCount);
+    }
+    if (collaboration.rejectedCount > 0 ||
         collaboration.offlineRecords.isNotEmpty) {
       return context.l10n.collaborationOverviewAttention;
     }
@@ -1524,99 +1502,94 @@ class _CollaborationScreenState extends State<CollaborationScreen> {
     );
   }
 
-  Widget _inviteManagementCard(CollaborationProvider collaboration) {
+  Widget _inviteManagementContent(CollaborationProvider collaboration) {
     final secret = collaboration.lastCreatedInvite;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.l10n.memberInvitesTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+            Expanded(
+              child: Text(
+                context.l10n.memberInvitesTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            DropdownButton<InviteRole>(
+              value: _inviteRole,
+              items: [
+                DropdownMenuItem(
+                  value: InviteRole.editor,
+                  child: Text(context.l10n.roleEditor),
                 ),
-                DropdownButton<InviteRole>(
-                  value: _inviteRole,
-                  items: [
-                    DropdownMenuItem(
-                      value: InviteRole.editor,
-                      child: Text(context.l10n.roleEditor),
-                    ),
-                    DropdownMenuItem(
-                      value: InviteRole.viewer,
-                      child: Text(context.l10n.roleViewer),
-                    ),
-                  ],
-                  onChanged: collaboration.isBusy
-                      ? null
-                      : (value) => setState(() => _inviteRole = value!),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: collaboration.isBusy
-                      ? null
-                      : () => _run(
-                            () => collaboration.createInvite(role: _inviteRole),
-                            success: context.l10n.inviteCreated,
-                          ),
-                  child: Text(context.l10n.generate),
+                DropdownMenuItem(
+                  value: InviteRole.viewer,
+                  child: Text(context.l10n.roleViewer),
                 ),
               ],
+              onChanged: collaboration.isBusy
+                  ? null
+                  : (value) => setState(() => _inviteRole = value!),
             ),
-            if (secret?.code != null) ...[
-              const SizedBox(height: 12),
-              Text(context.l10n.inviteCodeOneTimeHint,
-                  style: Theme.of(context).textTheme.bodySmall),
-              SelectableText(
-                secret!.code!,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-            ],
-            const Divider(height: 24),
-            if (collaboration.invites.isEmpty)
-              Text(context.l10n.noInvites)
-            else
-              ...collaboration.invites.map(
-                (invite) => ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    '${invite.role == InviteRole.editor ? context.l10n.roleEditor : context.l10n.roleViewer} '
-                    '••${invite.codeHint}',
-                  ),
-                  subtitle: Text(
-                    context.l10n.inviteSummary(
-                      invite.usedCount,
-                      invite.maxUses,
-                      invite.revokedAt == null
-                          ? context.l10n.inviteExpiresAt(
-                              invite.expiresAt.toLocal().toString(),
-                            )
-                          : context.l10n.inviteRevoked,
-                    ),
-                  ),
-                  trailing: invite.revokedAt == null
-                      ? IconButton(
-                          tooltip: context.l10n.revokePublicShare,
-                          onPressed: collaboration.isBusy
-                              ? null
-                              : () => _run(
-                                    () => collaboration.revokeInvite(
-                                      invite.inviteId,
-                                    ),
-                                  ),
-                          icon: const Icon(Icons.block),
-                        )
-                      : null,
-                ),
-              ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: collaboration.isBusy
+                  ? null
+                  : () => _run(
+                        () => collaboration.createInvite(role: _inviteRole),
+                        success: context.l10n.inviteCreated,
+                      ),
+              child: Text(context.l10n.generate),
+            ),
           ],
         ),
-      ),
+        if (secret?.code != null) ...[
+          const SizedBox(height: 12),
+          Text(context.l10n.inviteCodeOneTimeHint,
+              style: Theme.of(context).textTheme.bodySmall),
+          SelectableText(
+            secret!.code!,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ],
+        const Divider(height: 24),
+        if (collaboration.invites.isEmpty)
+          Text(context.l10n.noInvites)
+        else
+          ...collaboration.invites.map(
+            (invite) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                '${invite.role == InviteRole.editor ? context.l10n.roleEditor : context.l10n.roleViewer} '
+                '••${invite.codeHint}',
+              ),
+              subtitle: Text(
+                context.l10n.inviteSummary(
+                  invite.usedCount,
+                  invite.maxUses,
+                  invite.revokedAt == null
+                      ? context.l10n.inviteExpiresAt(
+                          invite.expiresAt.toLocal().toString(),
+                        )
+                      : context.l10n.inviteRevoked,
+                ),
+              ),
+              trailing: invite.revokedAt == null
+                  ? IconButton(
+                      tooltip: context.l10n.revokePublicShare,
+                      onPressed: collaboration.isBusy
+                          ? null
+                          : () => _run(
+                                () => collaboration.revokeInvite(
+                                  invite.inviteId,
+                                ),
+                              ),
+                      icon: const Icon(Icons.block),
+                    )
+                  : null,
+            ),
+          ),
+      ],
     );
   }
 

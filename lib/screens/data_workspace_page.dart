@@ -14,7 +14,10 @@ enum _DataWorkspaceView { records, libraries, database, syncConflicts }
 
 /// The single home for record transfer, lookup libraries, and device data.
 class DataWorkspacePage extends StatefulWidget {
-  const DataWorkspacePage({super.key});
+  const DataWorkspacePage({super.key, this.openConflictsRequest = 0});
+
+  /// Incrementing this token asks the page to switch to Sync conflicts.
+  final int openConflictsRequest;
 
   @override
   State<DataWorkspacePage> createState() => _DataWorkspacePageState();
@@ -22,6 +25,14 @@ class DataWorkspacePage extends StatefulWidget {
 
 class _DataWorkspacePageState extends State<DataWorkspacePage> {
   _DataWorkspaceView _selected = _DataWorkspaceView.records;
+
+  @override
+  void didUpdateWidget(covariant DataWorkspacePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.openConflictsRequest != widget.openConflictsRequest) {
+      _selected = _DataWorkspaceView.syncConflicts;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

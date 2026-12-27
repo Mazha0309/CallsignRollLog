@@ -463,7 +463,12 @@ void main() {
     expect(provider.serverUrl, serverUrl);
     expect(provider.isLoggedIn, isTrue);
     expect(find.text('alice'), findsOneWidget);
+    expect(find.byKey(const Key('server-address-collapsed')), findsOneWidget);
+    expect(find.byKey(const Key('server-url-field')), findsNothing);
 
+    await tester.tap(find.byKey(const Key('server-address-edit-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('server-url-field')), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('server-url-field')),
       'https://pending-edit.test',

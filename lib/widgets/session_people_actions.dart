@@ -149,7 +149,7 @@ class _SessionPeopleActionsState extends State<SessionPeopleActions> {
     return SettingsSectionCard(
         key: const Key('session-people-actions'),
         icon: Icons.person_add_outlined,
-        title: l.sessionPeopleTitle,
+        title: l.sessionInvitesTitle,
         description: l.sessionPeopleHint,
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -193,22 +193,17 @@ class _SessionPeopleActionsState extends State<SessionPeopleActions> {
                   policy)),
             ),
           ],
-          const Divider(height: AppSpace.lg),
-          Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: RequestBadge(
-                  key: const Key('session-applications-badge'),
-                  count: social.pendingSessionApplications(widget.sessionId),
-                  child: Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 12),
-                      child: AppSectionLabel(l.sessionPendingRequests)))),
-          if (requests.isEmpty)
-            Padding(
-                padding: const EdgeInsets.only(top: AppSpace.xxs),
-                child: Text(l.socialNoMessages,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color:
-                            Theme.of(context).colorScheme.onSurfaceVariant))),
+          if (requests.isNotEmpty) ...[
+            const Divider(height: AppSpace.lg),
+            Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: RequestBadge(
+                    key: const Key('session-applications-badge'),
+                    count: social.pendingSessionApplications(widget.sessionId),
+                    child: Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 12),
+                        child: AppSectionLabel(l.sessionPendingRequests)))),
+          ],
           for (final request in requests)
             Padding(
               key: Key('session-request-${request.id}'),

@@ -565,19 +565,25 @@ abstract class AppLocalizations {
   /// No description provided for @sessionPeopleTitle.
   ///
   /// In zh, this message translates to:
-  /// **'参与者与邀请'**
+  /// **'成员与邀请'**
   String get sessionPeopleTitle;
 
   /// No description provided for @sessionPeopleHint.
   ///
   /// In zh, this message translates to:
-  /// **'在这里选择谁可以加入、处理邀请和申请。好友默认不开放记录；公开页面单独管理。'**
+  /// **'邀请好友加入、设置加入方式，并处理待审批的申请。'**
   String get sessionPeopleHint;
+
+  /// No description provided for @sessionInvitesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请与申请'**
+  String get sessionInvitesTitle;
 
   /// No description provided for @sessionPendingRequests.
   ///
   /// In zh, this message translates to:
-  /// **'本会话的邀请与申请'**
+  /// **'待处理的邀请与申请'**
   String get sessionPendingRequests;
 
   /// No description provided for @legacyInviteCodes.
@@ -585,6 +591,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'邀请码（兼容旧版）'**
   String get legacyInviteCodes;
+
+  /// No description provided for @legacyInviteCodesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅旧版客户端仍需要邀请码；好友协作无需生成。'**
+  String get legacyInviteCodesHint;
 
   /// No description provided for @collaborationTechnicalDetails.
   ///
@@ -607,8 +619,50 @@ abstract class AppLocalizations {
   /// No description provided for @collaborationOverviewAttention.
   ///
   /// In zh, this message translates to:
-  /// **'有待处理的记录或同步问题，请打开“同步”查看。'**
+  /// **'有待处理的记录或同步问题，请打开“同步与冲突”查看。'**
   String get collaborationOverviewAttention;
+
+  /// No description provided for @collaborationOverviewConflictCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 条冲突需要处理，请打开「同步与冲突」查看。'**
+  String collaborationOverviewConflictCount(int count);
+
+  /// No description provided for @collaborationConflictNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 条同步冲突需要处理'**
+  String collaborationConflictNotice(int count);
+
+  /// No description provided for @collaborationConflictNoticeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'冲突解决前，相关记录暂时无法编辑或同步。'**
+  String get collaborationConflictNoticeHint;
+
+  /// No description provided for @collaborationConflictNoticeAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'处理冲突'**
+  String get collaborationConflictNoticeAction;
+
+  /// No description provided for @personalCloudConflictNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 项个人云同步冲突需要确认'**
+  String personalCloudConflictNotice(int count);
+
+  /// No description provided for @personalCloudConflictNoticeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在「数据 → 同步冲突」中逐项选择保留本机或云端版本。'**
+  String get personalCloudConflictNoticeHint;
+
+  /// No description provided for @personalCloudConflictNoticeAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'去处理'**
+  String get personalCloudConflictNoticeAction;
 
   /// No description provided for @collaborationOverviewPending.
   ///
@@ -2272,6 +2326,12 @@ abstract class AppLocalizations {
   /// **'发布为协作会话'**
   String get publishCollaborationSession;
 
+  /// No description provided for @publishAndInviteSession.
+  ///
+  /// In zh, this message translates to:
+  /// **'发布协作并邀请'**
+  String get publishAndInviteSession;
+
   /// No description provided for @retryPublishSession.
   ///
   /// In zh, this message translates to:
@@ -2902,6 +2962,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'Live Share · 公开只读页面'**
   String get publicShareManagement;
+
+  /// No description provided for @publicShareTab.
+  ///
+  /// In zh, this message translates to:
+  /// **'公开页面'**
+  String get publicShareTab;
 
   /// No description provided for @publicShareManagementHint.
   ///
@@ -5800,6 +5866,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'新建会话'**
   String get createSession;
+
+  /// No description provided for @sessionNameTemplateSetting.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话名称模板'**
+  String get sessionNameTemplateSetting;
+
+  /// No description provided for @sessionNameTemplateSettingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建会话时自动填入的默认名称，支持 yyyy、MM、dd、HH、mm、ss 变量（使用时加大括号）。'**
+  String get sessionNameTemplateSettingHint;
+
+  /// No description provided for @sessionNameTemplateDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话名称模板'**
+  String get sessionNameTemplateDialogTitle;
+
+  /// No description provided for @sessionNameTemplateLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称模板'**
+  String get sessionNameTemplateLabel;
+
+  /// No description provided for @sessionNameTemplatePreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'预览：{name}'**
+  String sessionNameTemplatePreview(String name);
+
+  /// No description provided for @sessionNameTemplateHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'可用变量：yyyy 年、MM 月、dd 日、HH 时、mm 分、ss 秒（使用时加大括号）'**
+  String get sessionNameTemplateHelp;
+
+  /// No description provided for @sessionNameTemplateRestoreDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复默认'**
+  String get sessionNameTemplateRestoreDefault;
 
   /// No description provided for @createSessionTitle.
   ///

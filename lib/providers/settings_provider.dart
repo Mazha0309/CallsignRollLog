@@ -7,6 +7,7 @@ import 'package:openlogtool/models/export_settings.dart';
 import 'package:openlogtool/services/key_value_store.dart';
 import 'package:openlogtool/services/ntp_client.dart' as ntp;
 import 'package:openlogtool/utils/app_clock.dart';
+import 'package:openlogtool/utils/session_name_template.dart';
 
 enum AppLocalePreference { system, simplifiedChinese, english }
 
@@ -31,6 +32,7 @@ class SettingsProvider with ChangeNotifier {
   static const String _appLocalePreferenceKey = 'appLocalePreference';
   static const String _tablePageSizeKey = 'tablePageSize';
   static const String _interfaceScaleKey = 'interfaceScalePercent';
+  static const String _sessionNameTemplateKey = 'sessionNameTemplate';
   static const String _timeZoneModeKey = 'timeZoneMode';
   static const String _fixedUtcOffsetMinutesKey = 'fixedUtcOffsetMinutes';
   static const String _timeSourceModeKey = 'timeSourceMode';
@@ -55,6 +57,7 @@ class SettingsProvider with ChangeNotifier {
   String _fontFamily = '';
   List<String> _availableFonts = [];
   ExportSettings _exportSettings = ExportSettings();
+  String _sessionNameTemplate = defaultSessionNameTemplate;
   bool _callSignQthLinkEnabled = true;
   bool _paginationEnabled = true;
   bool _duplicateCallsignWarningEnabled = true;
@@ -91,6 +94,7 @@ class SettingsProvider with ChangeNotifier {
   String? get fontFamily => _fontFamily.isEmpty ? null : _fontFamily;
   List<String> get availableFonts => _availableFonts;
   ExportSettings get exportSettings => _exportSettings;
+  String get sessionNameTemplate => _sessionNameTemplate;
   bool get callSignQthLinkEnabled => _callSignQthLinkEnabled;
   bool get paginationEnabled => _paginationEnabled;
   bool get duplicateCallsignWarningEnabled => _duplicateCallsignWarningEnabled;
@@ -184,6 +188,12 @@ class SettingsProvider with ChangeNotifier {
       await prefs.setBool(_sessionTitleExportDefaultsV1Key, true);
     }
 
+    final storedSessionNameTemplate =
+        await prefs.getString(_sessionNameTemplateKey);
+    _sessionNameTemplate =
+        (storedSessionNameTemplate?.trim().isNotEmpty ?? false)
+            ? storedSessionNameTemplate!
+            : defaultSessionNameTemplate;
     _callSignQthLinkEnabled =
         await prefs.getBool(_callSignQthLinkKey, defaultValue: true);
     _paginationEnabled =
@@ -504,6 +514,14 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setSessionNameTemplate(String template) async {
+    final normalized =
+        template.trim().isEmpty ? defaultSessionNameTemplate : template.trim();
+    _sessionNameTemplate = normalized;
+    notifyListeners();
+    await _saveSetting(_sessionNameTemplateKey, normalized);
+  }
+
   Future<void> _saveSetting(String key, dynamic value) async {
     final prefs = await _preferencesLoader();
 
@@ -527,6 +545,7 @@ class SettingsProvider with ChangeNotifier {
     _isDarkMode = false;
     _fontFamily = '';
     _exportSettings = ExportSettings();
+    _sessionNameTemplate = defaultSessionNameTemplate;
     _callSignQthLinkEnabled = true;
     _paginationEnabled = true;
     _autoAppendPowerW = true;
@@ -552,6 +571,7 @@ class SettingsProvider with ChangeNotifier {
     await prefs.remove(_isDarkModeKey);
     await prefs.remove(_fontFamilyKey);
     await prefs.remove(_exportSettingsKey);
+    await prefs.remove(_sessionNameTemplateKey);
     await prefs.setBool(_sessionTitleExportDefaultsV1Key, true);
     await prefs.remove(_callSignQthLinkKey);
     await prefs.remove(_paginationEnabledKey);

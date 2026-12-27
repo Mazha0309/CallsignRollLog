@@ -249,16 +249,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get detailsId => '会话 ID';
 
   @override
-  String get sessionPeopleTitle => '参与者与邀请';
+  String get sessionPeopleTitle => '成员与邀请';
 
   @override
-  String get sessionPeopleHint => '在这里选择谁可以加入、处理邀请和申请。好友默认不开放记录；公开页面单独管理。';
+  String get sessionPeopleHint => '邀请好友加入、设置加入方式，并处理待审批的申请。';
 
   @override
-  String get sessionPendingRequests => '本会话的邀请与申请';
+  String get sessionInvitesTitle => '邀请与申请';
+
+  @override
+  String get sessionPendingRequests => '待处理的邀请与申请';
 
   @override
   String get legacyInviteCodes => '邀请码（兼容旧版）';
+
+  @override
+  String get legacyInviteCodesHint => '仅旧版客户端仍需要邀请码；好友协作无需生成。';
 
   @override
   String get collaborationTechnicalDetails => '连接与诊断详情';
@@ -270,7 +276,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get collaborationOverviewOffline => '连接暂时不可用，已有记录仍保留在本机。';
 
   @override
-  String get collaborationOverviewAttention => '有待处理的记录或同步问题，请打开“同步”查看。';
+  String get collaborationOverviewAttention => '有待处理的记录或同步问题，请打开“同步与冲突”查看。';
+
+  @override
+  String collaborationOverviewConflictCount(int count) {
+    return '有 $count 条冲突需要处理，请打开「同步与冲突」查看。';
+  }
+
+  @override
+  String collaborationConflictNotice(int count) {
+    return '有 $count 条同步冲突需要处理';
+  }
+
+  @override
+  String get collaborationConflictNoticeHint => '冲突解决前，相关记录暂时无法编辑或同步。';
+
+  @override
+  String get collaborationConflictNoticeAction => '处理冲突';
+
+  @override
+  String personalCloudConflictNotice(int count) {
+    return '有 $count 项个人云同步冲突需要确认';
+  }
+
+  @override
+  String get personalCloudConflictNoticeHint => '请在「数据 → 同步冲突」中逐项选择保留本机或云端版本。';
+
+  @override
+  String get personalCloudConflictNoticeAction => '去处理';
 
   @override
   String collaborationOverviewPending(int count) {
@@ -1196,6 +1229,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get publishCollaborationSession => '发布为协作会话';
 
   @override
+  String get publishAndInviteSession => '发布协作并邀请';
+
+  @override
   String get retryPublishSession => '重试发布';
 
   @override
@@ -1538,6 +1574,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get publicShareManagement => 'Live Share · 公开只读页面';
+
+  @override
+  String get publicShareTab => '公开页面';
 
   @override
   String get publicShareManagementHint =>
@@ -3189,6 +3228,31 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get createSession => '新建会话';
+
+  @override
+  String get sessionNameTemplateSetting => '会话名称模板';
+
+  @override
+  String get sessionNameTemplateSettingHint =>
+      '新建会话时自动填入的默认名称，支持 yyyy、MM、dd、HH、mm、ss 变量（使用时加大括号）。';
+
+  @override
+  String get sessionNameTemplateDialogTitle => '会话名称模板';
+
+  @override
+  String get sessionNameTemplateLabel => '名称模板';
+
+  @override
+  String sessionNameTemplatePreview(String name) {
+    return '预览：$name';
+  }
+
+  @override
+  String get sessionNameTemplateHelp =>
+      '可用变量：yyyy 年、MM 月、dd 日、HH 时、mm 分、ss 秒（使用时加大括号）';
+
+  @override
+  String get sessionNameTemplateRestoreDefault => '恢复默认';
 
   @override
   String get createSessionTitle => '新建点名会话';

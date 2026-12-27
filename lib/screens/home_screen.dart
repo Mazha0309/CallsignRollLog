@@ -10,9 +10,11 @@ import 'package:openlogtool/providers/collaboration_provider.dart';
 import 'package:openlogtool/providers/account_share_provider.dart';
 import 'package:openlogtool/screens/social_screen.dart';
 import 'package:openlogtool/providers/log_provider.dart';
+import 'package:openlogtool/providers/personal_cloud_provider.dart';
 import 'package:openlogtool/providers/session_provider.dart';
 import 'package:openlogtool/providers/server_provider.dart';
 import 'package:openlogtool/providers/settings_provider.dart';
+import 'package:openlogtool/screens/collaboration_screen.dart';
 import 'package:openlogtool/screens/data_workspace_page.dart';
 import 'package:openlogtool/screens/session_hub_page.dart';
 import 'package:openlogtool/services/controller_window_service.dart';
@@ -43,6 +45,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
+  int _openDataConflictsRequest = 0;
   final _settingsPanelKey = GlobalKey<SettingsPanelState>();
   late final VoidCallback _disposeUrlSync;
   ServerProvider? _serverProvider;
@@ -298,6 +301,18 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (mounted) _onItemTapped(0);
               })));
 
+  void _openConflicts() => Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const CollaborationScreen(focusConflicts: true),
+        ),
+      );
+
+  void _openPersonalCloudConflicts() {
+    _onItemTapped(2);
+    setState(() => _openDataConflictsRequest += 1);
+  }
+
   @override
   Widget build(BuildContext context) {
     final primarySidebarExpanded = context.select<SettingsProvider, bool>(
@@ -319,7 +334,7 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         },
       ),
-      const DataWorkspacePage(),
+      DataWorkspacePage(openConflictsRequest: _openDataConflictsRequest),
       SettingsPage(panelKey: _settingsPanelKey, handlesSystemBack: false),
     ];
     return PopScope<Object?>(
@@ -365,7 +380,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPressed: _openInvitations,
               ),
             _AppBarSyncStatus(
-              onPressed: () => _onItemTapped(1),
+              onPressed: () {
+                if (context.read<CollaborationProvider>().conflictCount > 0) {
+                  _openConflicts();
+                } else {
+                  _onItemTapped(1);
+                }
+              },
             ),
             const SizedBox(width: 8),
           ],
@@ -376,6 +397,8 @@ class _HomeScreenState extends State<HomeScreen> {
             onOpenRequests: _openSocialRequests,
             keyboardVisible: MediaQuery.viewInsetsOf(context).bottom > 0,
           ),
+          _ConflictNotice(onOpen: _openConflicts),
+          _PersonalCloudConflictNotice(onOpen: _openPersonalCloudConflicts),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -687,6 +710,165 @@ class _WorkbenchStatusBar extends StatelessWidget {
   }
 }
 
+class _PersonalCloudConflictNotice extends StatelessWidget {
+  const _PersonalCloudConflictNotice({required this.onOpen});
+
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final cloud = context.watch<PersonalCloudProvider?>();
+    final count = cloud?.conflicts.length ?? 0;
+    if (count <= 0) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+    final l = context.l10n;
+    return Material(
+      key: const Key('personal-cloud-conflict-notice'),
+      color: colors.errorContainer,
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              Icon(
+                Icons.sync_problem_outlined,
+                color: colors.onErrorContainer,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l.personalCloudConflictNotice(count),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: colors.onErrorContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    Text(
+                      l.personalCloudConflictNoticeHint,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colors.onErrorContainer,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.tonal(
+                key: const Key('open-personal-cloud-conflicts'),
+                onPressed: onOpen,
+                child: Text(l.personalCloudConflictNoticeAction),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ConflictNotice extends StatefulWidget {
+  const _ConflictNotice({required this.onOpen});
+
+  final VoidCallback onOpen;
+
+  @override
+  State<_ConflictNotice> createState() => _ConflictNoticeState();
+}
+
+class _ConflictNoticeState extends State<_ConflictNotice> {
+  int _seenConflictCount = 0;
+  String? _seenScope;
+
+  @override
+  Widget build(BuildContext context) {
+    final collaboration = context.watch<CollaborationProvider>();
+    final count = collaboration.conflictCount;
+    final scope = collaboration.binding?.sessionId;
+    if (scope != _seenScope) {
+      _seenScope = scope;
+      _seenConflictCount = 0;
+    }
+    if (count > _seenConflictCount) {
+      _seenConflictCount = count;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || count <= 0) return;
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        if (messenger == null) return;
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(context.l10n.collaborationConflictNotice(count)),
+            duration: const Duration(seconds: 8),
+            action: SnackBarAction(
+              label: context.l10n.collaborationConflictNoticeAction,
+              onPressed: widget.onOpen,
+            ),
+          ),
+        );
+      });
+    } else if (count < _seenConflictCount) {
+      _seenConflictCount = count;
+    }
+    if (collaboration.binding == null || count <= 0) {
+      return const SizedBox.shrink();
+    }
+    final colors = Theme.of(context).colorScheme;
+    final l = context.l10n;
+    return Material(
+      key: const Key('collaboration-conflict-notice'),
+      color: colors.errorContainer,
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              Icon(
+                Icons.warning_amber_rounded,
+                color: colors.onErrorContainer,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l.collaborationConflictNotice(count),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: colors.onErrorContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    Text(
+                      l.collaborationConflictNoticeHint,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colors.onErrorContainer,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.tonal(
+                key: const Key('open-collaboration-conflicts'),
+                onPressed: widget.onOpen,
+                child: Text(l.collaborationConflictNoticeAction),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _AppBarSyncStatus extends StatelessWidget {
   const _AppBarSyncStatus({required this.onPressed});
 
@@ -700,6 +882,7 @@ class _AppBarSyncStatus extends StatelessWidget {
     final collaboration = context.watch<CollaborationProvider>();
     final local = collaboration.binding == null;
     if (!hasSession || local) return const SizedBox.shrink();
+    final conflictCount = collaboration.conflictCount;
     final online =
         collaboration.transportPhase == CollaborationTransportPhase.online;
     final reconnecting = collaboration.transportPhase ==
@@ -717,10 +900,14 @@ class _AppBarSyncStatus extends StatelessWidget {
           );
     return IconButton(
       key: const Key('open-sync-status'),
-      tooltip: context.l10n.collaborationStatusTooltip(
-        statusLabel,
-        collaboration.pendingCount,
-      ),
+      tooltip: [
+        context.l10n.collaborationStatusTooltip(
+          statusLabel,
+          collaboration.pendingCount,
+        ),
+        if (conflictCount > 0)
+          context.l10n.collaborationConflictNotice(conflictCount),
+      ].join('\n'),
       onPressed: onPressed,
       style: IconButton.styleFrom(
         backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -729,16 +916,20 @@ class _AppBarSyncStatus extends StatelessWidget {
         ),
       ),
       icon: Icon(
-        online
-            ? Icons.cloud_done_outlined
-            : reconnecting
-                ? Icons.sync
-                : Icons.cloud_off,
-        color: online
-            ? Colors.green
-            : reconnecting
-                ? Colors.orange
-                : Theme.of(context).colorScheme.error,
+        conflictCount > 0
+            ? Icons.warning_amber_rounded
+            : online
+                ? Icons.cloud_done_outlined
+                : reconnecting
+                    ? Icons.sync
+                    : Icons.cloud_off,
+        color: conflictCount > 0
+            ? Theme.of(context).colorScheme.error
+            : online
+                ? Colors.green
+                : reconnecting
+                    ? Colors.orange
+                    : Theme.of(context).colorScheme.error,
         size: 20,
       ),
     );

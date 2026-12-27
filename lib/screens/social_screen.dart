@@ -422,11 +422,33 @@ class _SocialScreenState extends State<SocialScreen> {
                           context.watch<CollaborationProvider>().binding ==
                               null)
                         FilledButton.tonalIcon(
+                            key: const Key('social-publish-current-session'),
                             onPressed: disabled
                                 ? null
                                 : () => _run(() async {
-                                      await confirmAndPublishCurrentSession(
-                                          context);
+                                      final published =
+                                          await confirmAndPublishCurrentSession(
+                                              context);
+                                      if (!published || !context.mounted) {
+                                        return;
+                                      }
+                                      final current = context
+                                          .read<SessionProvider>()
+                                          .currentSession;
+                                      if (current == null || !context.mounted) {
+                                        return;
+                                      }
+                                      final result =
+                                          await showSessionInvitationDialog(
+                                        context,
+                                        sessionId: current.sessionId,
+                                        sessionTitle: current.title,
+                                      );
+                                      if (!mounted) return;
+                                      if (result ==
+                                          SessionInvitationResult.friends) {
+                                        await _addFriend();
+                                      }
                                     }),
                             icon: const Icon(Icons.cloud_upload_outlined),
                             label: Text(l.socialPublish)),

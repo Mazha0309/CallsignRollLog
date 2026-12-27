@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlogtool/l10n/l10n.dart';
 import 'package:openlogtool/models/account_share_dto.dart';
+import 'package:openlogtool/models/collaboration_dto.dart';
 import 'package:openlogtool/providers/app_info_provider.dart';
 import 'package:openlogtool/providers/ai_recognition_settings_provider.dart';
 import 'package:openlogtool/providers/account_share_provider.dart';
@@ -12,6 +13,7 @@ import 'package:openlogtool/providers/personal_cloud_provider.dart';
 import 'package:openlogtool/providers/server_provider.dart';
 import 'package:openlogtool/providers/session_provider.dart';
 import 'package:openlogtool/providers/settings_provider.dart';
+import 'package:openlogtool/screens/collaboration_screen.dart';
 import 'package:openlogtool/screens/home_screen.dart';
 import 'package:openlogtool/src/bridge/models/session.dart';
 import 'package:openlogtool/widgets/log_form.dart';
@@ -170,6 +172,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+      'sync conflicts show a persistent notice that opens the conflict center',
+      (tester) async {
+    final collaboration = _ConflictCollaborationProvider();
+    addTearDown(collaboration.dispose);
+    await tester.pumpWidget(_HomeScreenTestApp(
+      sessions: _EmptySessionProvider(),
+      collaboration: collaboration,
+    ));
+    await tester.pumpAndSettle();
+    expect(
+        find.byKey(const Key('collaboration-conflict-notice')), findsOneWidget);
+    expect(find.text('有 2 条同步冲突需要处理'), findsWidgets);
+    await tester.tap(find.byKey(const Key('open-collaboration-conflicts')));
+    await tester.pumpAndSettle();
+    expect(find.byType(CollaborationScreen), findsOneWidget);
+    expect(
+        find.byKey(const Key('collaboration-conflict-center')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('active workbench keeps the new hierarchy on a phone',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -286,16 +309,22 @@ class _AddRecordTestApp extends StatelessWidget {
 }
 
 class _HomeScreenTestApp extends StatelessWidget {
-  const _HomeScreenTestApp({required this.sessions, this.sharing});
+  const _HomeScreenTestApp({
+    required this.sessions,
+    this.sharing,
+    this.collaboration,
+  });
 
   final _EmptySessionProvider sessions;
   final AccountShareProvider? sharing;
+  final CollaborationProvider? collaboration;
 
   @override
   Widget build(BuildContext context) => _TestProviders(
         sessions: sessions,
         includeHomeDependencies: true,
         sharing: sharing,
+        collaboration: collaboration,
         child: const HomeScreen(),
       );
 }
@@ -306,12 +335,14 @@ class _TestProviders extends StatelessWidget {
     required this.child,
     this.includeHomeDependencies = false,
     this.sharing,
+    this.collaboration,
   });
 
   final _EmptySessionProvider sessions;
   final Widget child;
   final bool includeHomeDependencies;
   final AccountShareProvider? sharing;
+  final CollaborationProvider? collaboration;
 
   @override
   Widget build(BuildContext context) {
@@ -325,7 +356,11 @@ class _TestProviders extends StatelessWidget {
           sessionLogPageLoader: (_, __, ___) async => [],
         ),
       ),
-      ChangeNotifierProvider(create: (_) => CollaborationProvider()),
+      if (collaboration != null)
+        ChangeNotifierProvider<CollaborationProvider>.value(
+            value: collaboration!)
+      else
+        ChangeNotifierProvider(create: (_) => CollaborationProvider()),
       ChangeNotifierProvider<AccountShareProvider>(
           create: (_) => sharing ?? AccountShareProvider()),
       ChangeNotifierProvider(
@@ -355,6 +390,29 @@ class _TestProviders extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ConflictCollaborationProvider extends CollaborationProvider {
+  @override
+  CollaborationState get state => CollaborationState.ready;
+  @override
+  LocalCollaborationBinding? get binding => const LocalCollaborationBinding(
+        serverInstanceId: 'server-1',
+        serverOrigin: 'http://127.0.0.1:3000',
+        accountId: 'user-1',
+        sessionId: 'current-session',
+        membershipId: 'membership-1',
+        membershipVersion: 1,
+        role: SessionRole.owner,
+        replicaState: 'ready',
+        lastAppliedSeq: 0,
+        lastSeenHeadSeq: 0,
+        revokedAt: null,
+      );
+  @override
+  int get conflictCount => 2;
+  @override
+  Future<void> refreshCurrentSession() async {}
 }
 
 class _IncomingSharingProvider extends AccountShareProvider {

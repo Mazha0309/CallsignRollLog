@@ -1683,8 +1683,14 @@ class CollaborationProvider with ChangeNotifier {
   int get serverHeadSeq =>
       _syncState?.serverHeadSeq ?? _binding?.lastSeenHeadSeq ?? 0;
   int get pendingCount => _syncState?.pendingCount ?? 0;
-  int get conflictCount =>
-      _conflictsLoaded ? _openConflicts.length : _syncState?.conflictCount ?? 0;
+  int get conflictCount {
+    final reported = _syncState?.conflictCount ?? 0;
+    final loaded = _openConflicts.length;
+    // Never hide a reported conflict while the conflict list is still loading
+    // or if loading it failed.
+    return reported > loaded ? reported : loaded;
+  }
+
   int get rejectedCount => _syncState?.rejectedCount ?? 0;
   DateTime? get lastSuccessfulSyncAt => _syncState?.lastSuccessfulSyncAt;
   DateTime? get nextRetryAt => _syncState?.nextRetryAt;

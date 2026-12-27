@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:openlogtool/l10n/l10n.dart';
@@ -79,16 +81,12 @@ Future<bool> confirmAndPublishCurrentSession(BuildContext context) async {
     await collaboration.publishCurrentSession();
   }
   if (!context.mounted) return false;
-  if (_serverScope(server) != scope ||
-      sessions.currentSessionId != session.sessionId) {
-    throw StateError(context.l10n.hubContextChanged);
-  }
-  await context.read<AccountShareProvider>().refresh();
-  if (!context.mounted) return false;
-  if (_serverScope(server) != scope ||
-      sessions.currentSessionId != session.sessionId) {
-    throw StateError(context.l10n.hubContextChanged);
-  }
+  // Publishing already validated the server/account/session context. A token
+  // refresh during upload can advance contextRevision, so do not reject the
+  // completed publish here; callers immediately continue to the invite dialog.
+  if (sessions.currentSessionId != session.sessionId) return false;
+  // Refresh friends in the background; never block the invite dialog on it.
+  unawaited(context.read<AccountShareProvider>().refresh().catchError((_) {}));
   return true;
 }
 

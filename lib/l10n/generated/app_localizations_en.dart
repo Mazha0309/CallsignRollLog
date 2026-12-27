@@ -274,18 +274,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailsId => 'Session ID';
 
   @override
-  String get sessionPeopleTitle => 'Participants & invitations';
+  String get sessionPeopleTitle => 'Members & invitations';
 
   @override
   String get sessionPeopleHint =>
-      'Choose who can join and manage invitations and requests here. Records are not shared with friends by default. Public pages are managed separately.';
+      'Invite friends, choose how people can join, and handle pending requests.';
 
   @override
-  String get sessionPendingRequests =>
-      'Invitations and requests for this session';
+  String get sessionInvitesTitle => 'Invitations & requests';
+
+  @override
+  String get sessionPendingRequests => 'Pending invitations and requests';
 
   @override
   String get legacyInviteCodes => 'Invite codes (legacy compatibility)';
+
+  @override
+  String get legacyInviteCodesHint =>
+      'Only older clients need invite codes; friend collaboration does not require generating one.';
 
   @override
   String get collaborationTechnicalDetails => 'Connection & diagnostics';
@@ -300,7 +306,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get collaborationOverviewAttention =>
-      'Some records or sync issues need attention. Open Sync to review them.';
+      'Some records or sync issues need attention. Open Sync & conflicts to review them.';
+
+  @override
+  String collaborationOverviewConflictCount(int count) {
+    return '$count conflicts need attention. Open Sync & conflicts to review them.';
+  }
+
+  @override
+  String collaborationConflictNotice(int count) {
+    return '$count sync conflicts need attention';
+  }
+
+  @override
+  String get collaborationConflictNoticeHint =>
+      'Related records stay read-only until the conflicts are resolved.';
+
+  @override
+  String get collaborationConflictNoticeAction => 'Resolve conflicts';
+
+  @override
+  String personalCloudConflictNotice(int count) {
+    return '$count personal cloud sync conflicts need your decision';
+  }
+
+  @override
+  String get personalCloudConflictNoticeHint =>
+      'Choose local or cloud values under Data → Sync conflicts.';
+
+  @override
+  String get personalCloudConflictNoticeAction => 'Review';
 
   @override
   String collaborationOverviewPending(int count) {
@@ -1266,6 +1301,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get publishCollaborationSession => 'Publish for collaboration';
 
   @override
+  String get publishAndInviteSession => 'Publish and invite';
+
+  @override
   String get retryPublishSession => 'Retry publishing';
 
   @override
@@ -1631,6 +1669,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get publicShareManagement => 'Live Share · public read-only page';
+
+  @override
+  String get publicShareTab => 'Public page';
 
   @override
   String get publicShareManagementHint =>
@@ -3380,6 +3421,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createSession => 'New session';
+
+  @override
+  String get sessionNameTemplateSetting => 'Session name template';
+
+  @override
+  String get sessionNameTemplateSettingHint =>
+      'Default name filled in when creating a session. Supports yyyy, MM, dd, HH, mm, and ss variables in braces.';
+
+  @override
+  String get sessionNameTemplateDialogTitle => 'Session name template';
+
+  @override
+  String get sessionNameTemplateLabel => 'Name template';
+
+  @override
+  String sessionNameTemplatePreview(String name) {
+    return 'Preview: $name';
+  }
+
+  @override
+  String get sessionNameTemplateHelp =>
+      'Variables: yyyy year, MM month, dd day, HH hour, mm minute, ss second (wrap each in braces)';
+
+  @override
+  String get sessionNameTemplateRestoreDefault => 'Restore default';
 
   @override
   String get createSessionTitle => 'Create a net session';

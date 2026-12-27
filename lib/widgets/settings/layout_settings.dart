@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:openlogtool/l10n/l10n.dart';
 import 'package:openlogtool/providers/settings_provider.dart';
 import 'package:openlogtool/widgets/settings/settings_ui.dart';
+import 'package:openlogtool/utils/session_name_template.dart';
 import 'package:provider/provider.dart';
 
 class LayoutSettings extends StatelessWidget {
@@ -105,8 +106,97 @@ class LayoutSettings extends StatelessWidget {
               onChanged: settingsProvider.setAutoAppendPowerW,
             ),
           ),
+          SettingsActionTile(
+            key: const Key('session-name-template-setting'),
+            icon: Icons.edit_calendar_outlined,
+            title: l10n.sessionNameTemplateSetting,
+            subtitle: '${l10n.sessionNameTemplateSettingHint}\n'
+                '${l10n.sessionNameTemplatePreview(renderSessionNameTemplate(settingsProvider.sessionNameTemplate))}',
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _editSessionNameTemplate(context, settingsProvider),
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _editSessionNameTemplate(
+    BuildContext context,
+    SettingsProvider settingsProvider,
+  ) async {
+    final l10n = context.l10n;
+    final controller =
+        TextEditingController(text: settingsProvider.sessionNameTemplate);
+    try {
+      final template = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            key: const Key('session-name-template-dialog'),
+            title: Text(l10n.sessionNameTemplateDialogTitle),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    key: const Key('session-name-template-field'),
+                    controller: controller,
+                    autofocus: true,
+                    maxLength: maxSessionNameLength,
+                    decoration: InputDecoration(
+                      labelText: l10n.sessionNameTemplateLabel,
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => setDialogState(() {}),
+                  ),
+                  Text(
+                    l10n.sessionNameTemplateHelp,
+                    style: Theme.of(dialogContext).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.sessionNameTemplatePreview(
+                      renderSessionNameTemplate(controller.text),
+                    ),
+                    key: const Key('session-name-template-preview'),
+                    style: Theme.of(dialogContext)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                key: const Key('session-name-template-reset'),
+                onPressed: () {
+                  controller.text = defaultSessionNameTemplate;
+                  setDialogState(() {});
+                },
+                child: Text(l10n.sessionNameTemplateRestoreDefault),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                key: const Key('session-name-template-save'),
+                onPressed: () =>
+                    Navigator.pop(dialogContext, controller.text.trim()),
+                child: Text(l10n.save),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (template != null) {
+        await settingsProvider.setSessionNameTemplate(template);
+      }
+    } finally {
+      controller.dispose();
+    }
   }
 }

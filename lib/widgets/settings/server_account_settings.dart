@@ -35,6 +35,14 @@ class _ServerAccountSettingsState extends State<ServerAccountSettings> {
   final _serverUrlController = TextEditingController();
   bool _initializedUrl = false;
   bool _urlEdited = false;
+  bool _addressExpanded = false;
+  bool _linkInputActive = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _linkInputActive = widget.initialConnectionInput != null;
+  }
 
   @override
   void didChangeDependencies() {
@@ -65,6 +73,8 @@ class _ServerAccountSettingsState extends State<ServerAccountSettings> {
       builder: (context, server, _) {
         final l10n = context.l10n;
         final zh = Localizations.localeOf(context).languageCode == 'zh';
+        final showAddressForm =
+            server.serverInfo == null || _addressExpanded || _linkInputActive;
         return SettingsSectionCard(
           key: const Key('server-account-settings'),
           icon: Icons.cloud_outlined,
@@ -75,116 +85,189 @@ class _ServerAccountSettingsState extends State<ServerAccountSettings> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(zh
-                  ? '服务器是可选的。连接后才能使用好友与共享，不影响本机离线记录。'
-                  : 'A server is optional. Connect for friends and sharing; local offline recording remains available.'),
-              const SizedBox(height: 16),
-              if (widget.initialConnectionInput != null) ...[
-                AppNotice(
-                    message: zh
-                        ? '从连接链接带入了下方地址，请核对后确认连接。尚未切换服务器或发送登录凭据。'
-                        : 'This address came from a connection link. Review it before connecting. No server change or credentials have been sent.'),
-                const SizedBox(height: 12),
-              ],
-              TextField(
-                key: const Key('server-url-field'),
-                controller: _serverUrlController,
-                enabled: !server.isBusy,
-                keyboardType: TextInputType.url,
-                autofillHints: const [AutofillHints.url],
-                decoration: InputDecoration(
-                  labelText: l10n.serverAddressLabel,
-                  hintText: l10n.serverAddressHint,
-                  border: const OutlineInputBorder(),
-                  isDense: true,
-                  prefixIcon: const Icon(Icons.link, size: 18),
-                ),
-                onChanged: (_) => _urlEdited = true,
-                onSubmitted: server.isBusy
-                    ? null
-                    : (_) => unawaited(_saveAndCheck(server)),
-              ),
-              const SizedBox(height: 12),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                if (serverCameraScanSupported)
-                  OutlinedButton.icon(
-                    key: const Key('server-scan-button'),
-                    icon: const Icon(Icons.qr_code_scanner),
-                    label: Text(l10n.serverScanButton),
-                    onPressed: server.isBusy
-                        ? null
-                        : () async {
-                            final result = await Navigator.push<String>(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const ServerQrScanner(),
-                              ),
-                            );
-                            if (!mounted || result == null) return;
-                            setState(() {
-                              _serverUrlController.text = result;
-                              _urlEdited = true;
-                            });
-                            await _saveAndCheck(
-                              server,
-                              skipSwitchConfirm: true,
-                            );
-                          },
-                  )
-                else
-                  OutlinedButton.icon(
-                    key: const Key('server-image-scan-button'),
-                    icon: const Icon(Icons.image_search_outlined),
-                    label: Text(l10n.serverScanImageButton),
-                    onPressed:
-                        server.isBusy ? null : () => _scanServerImage(server),
+              if (!showAddressForm) ...[
+                Container(
+                  key: const Key('server-address-collapsed'),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                   ),
-                TextButton.icon(
-                    key: const Key('server-paste-button'),
-                    icon: const Icon(Icons.content_paste),
-                    label: Text(zh ? '粘贴连接地址' : 'Paste address'),
-                    onPressed: server.isBusy
-                        ? null
-                        : () async {
-                            try {
-                              final data =
-                                  await Clipboard.getData(Clipboard.kTextPlain);
-                              if (!mounted) return;
-                              final value = validatedServerConnectionInput(
-                                  data?.text ?? '');
-                              if (value == null) {
-                                throw const FormatException(
-                                    'Invalid connection address');
-                              }
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.link,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.serverAddressLabel,
+                              style: Theme.of(context).textTheme.labelMedium,
+                            ),
+                            const SizedBox(height: 2),
+                            SelectableText(
+                              server.serverUrl,
+                              key: const Key('server-address-collapsed-url'),
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton.icon(
+                        key: const Key('server-address-edit-button'),
+                        onPressed: server.isBusy
+                            ? null
+                            : () => setState(() {
+                                  _addressExpanded = true;
+                                  _urlEdited = false;
+                                  _serverUrlController.text = server.serverUrl;
+                                }),
+                        icon: const Icon(Icons.edit_outlined, size: 16),
+                        label: Text(zh ? '修改地址' : 'Edit'),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else ...[
+                Text(zh
+                    ? '服务器是可选的。连接后才能使用好友与共享，不影响本机离线记录。'
+                    : 'A server is optional. Connect for friends and sharing; local offline recording remains available.'),
+                const SizedBox(height: 16),
+                if (widget.initialConnectionInput != null &&
+                    _linkInputActive) ...[
+                  AppNotice(
+                      message: zh
+                          ? '从连接链接带入了下方地址，请核对后确认连接。尚未切换服务器或发送登录凭据。'
+                          : 'This address came from a connection link. Review it before connecting. No server change or credentials have been sent.'),
+                  const SizedBox(height: 12),
+                ],
+                TextField(
+                  key: const Key('server-url-field'),
+                  controller: _serverUrlController,
+                  enabled: !server.isBusy,
+                  keyboardType: TextInputType.url,
+                  autofillHints: const [AutofillHints.url],
+                  decoration: InputDecoration(
+                    labelText: l10n.serverAddressLabel,
+                    hintText: l10n.serverAddressHint,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                    prefixIcon: const Icon(Icons.link, size: 18),
+                  ),
+                  onChanged: (_) => _urlEdited = true,
+                  onSubmitted: server.isBusy
+                      ? null
+                      : (_) => unawaited(_saveAndCheck(server)),
+                ),
+                const SizedBox(height: 12),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  if (serverCameraScanSupported)
+                    OutlinedButton.icon(
+                      key: const Key('server-scan-button'),
+                      icon: const Icon(Icons.qr_code_scanner),
+                      label: Text(l10n.serverScanButton),
+                      onPressed: server.isBusy
+                          ? null
+                          : () async {
+                              final result = await Navigator.push<String>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const ServerQrScanner(),
+                                ),
+                              );
+                              if (!mounted || result == null) return;
                               setState(() {
-                                _serverUrlController.text = value;
+                                _serverUrlController.text = result;
                                 _urlEdited = true;
                               });
-                            } catch (_) {
-                              if (context.mounted) {
-                                context.showLoggedSnackBar(SnackBar(
-                                    content: Text(zh
-                                        ? '无法读取有效地址，请手动粘贴服务器地址或连接链接。'
-                                        : 'No valid address found. Paste the server URL or connection link manually.')));
+                              await _saveAndCheck(
+                                server,
+                                skipSwitchConfirm: true,
+                              );
+                            },
+                    )
+                  else
+                    OutlinedButton.icon(
+                      key: const Key('server-image-scan-button'),
+                      icon: const Icon(Icons.image_search_outlined),
+                      label: Text(l10n.serverScanImageButton),
+                      onPressed:
+                          server.isBusy ? null : () => _scanServerImage(server),
+                    ),
+                  TextButton.icon(
+                      key: const Key('server-paste-button'),
+                      icon: const Icon(Icons.content_paste),
+                      label: Text(zh ? '粘贴连接地址' : 'Paste address'),
+                      onPressed: server.isBusy
+                          ? null
+                          : () async {
+                              try {
+                                final data = await Clipboard.getData(
+                                    Clipboard.kTextPlain);
+                                if (!mounted) return;
+                                final value = validatedServerConnectionInput(
+                                    data?.text ?? '');
+                                if (value == null) {
+                                  throw const FormatException(
+                                      'Invalid connection address');
+                                }
+                                setState(() {
+                                  _serverUrlController.text = value;
+                                  _urlEdited = true;
+                                });
+                              } catch (_) {
+                                if (context.mounted) {
+                                  context.showLoggedSnackBar(SnackBar(
+                                      content: Text(zh
+                                          ? '无法读取有效地址，请手动粘贴服务器地址或连接链接。'
+                                          : 'No valid address found. Paste the server URL or connection link manually.')));
+                                }
                               }
-                            }
-                          }),
-              ]),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  key: const Key('server-check-button'),
-                  icon: server.isBusy
-                      ? const SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.wifi_tethering, size: 16),
-                  label: Text(zh ? '确认地址并连接' : 'Confirm address and connect'),
-                  onPressed: server.isBusy ? null : () => _saveAndCheck(server),
+                            }),
+                ]),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: const Key('server-check-button'),
+                    icon: server.isBusy
+                        ? const SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.wifi_tethering, size: 16),
+                    label: Text(zh ? '确认地址并连接' : 'Confirm address and connect'),
+                    onPressed:
+                        server.isBusy ? null : () => _saveAndCheck(server),
+                  ),
                 ),
-              ),
+                if (server.serverInfo != null || _linkInputActive)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      key: const Key('server-address-cancel-button'),
+                      onPressed: server.isBusy
+                          ? null
+                          : () => setState(() {
+                                _addressExpanded = false;
+                                _linkInputActive = false;
+                                _urlEdited = false;
+                                _serverUrlController.text = server.serverUrl;
+                              }),
+                      child: Text(zh ? '收起地址' : 'Collapse'),
+                    ),
+                  ),
+              ],
               if (server.serverInfo != null) ...[
                 Align(
                     alignment: Alignment.centerLeft,
@@ -431,6 +514,10 @@ class _ServerAccountSettingsState extends State<ServerAccountSettings> {
     try {
       final info = await server.saveAndCheckServerUrl(candidateUrl);
       if (!mounted) return;
+      setState(() {
+        _addressExpanded = false;
+        _linkInputActive = false;
+      });
       _urlEdited = false;
       if (_serverUrlController.text != server.serverUrl) {
         _serverUrlController.text = server.serverUrl;
