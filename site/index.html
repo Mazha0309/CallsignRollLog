@@ -131,7 +131,8 @@ main > section,main > .uiwrap{border-top:1px solid var(--rule)}
 /* 条数胶囊：secondaryContainer / onSecondaryContainer / padding 9×4 / labelMedium w700 */
 .uibar .pill{font-size:12px;font-weight:700;background:#D7E3F7;color:#3B4858;padding:4px 9px;border-radius:999px}
 /* OutlinedButton：圆角 12 / 高 40 / 边框 outline / 前景 primary */
-.uibar .undo{margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;
+.uibar .undo-group{margin-left:auto;display:flex;align-items:center;gap:8px}
+.uibar .undo{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;
   border:1px solid rgba(115,119,127,.86);border-radius:12px;background:transparent;color:#36618E;font-size:14px;
   font-weight:500;white-space:nowrap}
 .uibar .undo svg{width:18px;height:18px}
@@ -306,7 +307,8 @@ table.dl td.z{width:92px;font-family:var(--mono);font-size:12px;color:var(--ink-
 .mah .mi{width:30px;height:30px;border-radius:9px;background:#DDE7F5;color:#36618E;display:grid;place-items:center;flex:none}
 .mah .mi svg{width:16px;height:16px}
 .mah b{font-size:16px;font-weight:800;color:#1B2430}
-.maundo{display:inline-flex;align-items:center;gap:6px;border:1px solid #C3C7CF;border-radius:9px;padding:6px 11px;font-size:12.5px;color:#8A93A3;margin-bottom:9px}
+.maundos{display:flex;gap:7px;margin-bottom:9px}
+.maundo{display:inline-flex;align-items:center;gap:6px;border:1px solid #C3C7CF;border-radius:9px;padding:6px 11px;font-size:12.5px;color:#36618E}
 .maundo svg{width:14px;height:14px}
 .masearch{display:flex;align-items:center;gap:7px;border:1px solid #C3C7CF;border-radius:9px;padding:9px 10px;font-size:13px;color:#6B7078;margin-bottom:9px}
 .masearch svg{width:16px;height:16px}
@@ -530,7 +532,7 @@ html[data-theme=dark] .ma{background:var(--mk-bg);border-color:var(--mk-line)}
 html[data-theme=dark] .machip{background:var(--mk-chip2);color:var(--mk-chip2-ink)}
 html[data-theme=dark] .mah .mi{background:var(--mk-ico);color:var(--mk-pri)}
 html[data-theme=dark] .mah b,html[data-theme=dark] .marow b{color:var(--mk-ink)}
-html[data-theme=dark] .maundo{border-color:var(--mk-line);color:var(--mk-ink3)}
+html[data-theme=dark] .maundo{border-color:var(--mk-line);color:var(--mk-pri)}
 html[data-theme=dark] .masearch{border-color:var(--mk-line);color:var(--mk-ink3)}
 html[data-theme=dark] .marec{border-color:var(--mk-rec-line);background:var(--mk-rec)}
 html[data-theme=dark] .mano{background:var(--mk-chip);color:var(--mk-chip-ink)}
@@ -624,7 +626,10 @@ html[data-theme=dark] .lmh{border-bottom-color:var(--ls-line)}
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span>
         <b>已保存记录</b>
         <span class="pill">59 条</span>
-        <span class="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4.5V10h5.5"/></svg>恢复最近删除</span>
+        <span class="undo-group">
+          <span class="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4.5V10h5.5"/></svg>撤销</span>
+          <span class="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4.5V10h-5.5"/></svg>重做</span>
+        </span>
       </div>
       <div class="uitools">
         <div class="uisearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>搜索呼号 / QTH / 备注…</div>
@@ -654,7 +659,10 @@ html[data-theme=dark] .lmh{border-bottom-color:var(--ls-line)}
     <div class="uimob">
       <div class="ma">
         <div class="mah"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span><b>已保存记录</b><span class="machip">59 条</span></div>
-        <div class="maundo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4.5V10h5.5"/></svg>恢复最近删除</div>
+        <div class="maundos">
+          <span class="maundo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4.5V10h5.5"/></svg>撤销</span>
+          <span class="maundo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4.5V10h-5.5"/></svg>重做</span>
+        </div>
         <div class="masearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>搜索呼号 / QTH / 备注…</div>
         <article class="marec"><div class="marow"><span class="mano">#59</span><b>BG5GEH</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></div><div class="mameta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>21:21</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>BG5CRL</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M8.5 8 6 20M15.5 8 18 20M7 20h10"/></svg>59/59</span></div></article>
         <article class="marec"><div class="marow"><span class="mano">#58</span><b>BG5FXY</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></div><div class="mameta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>21:20</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>BG5CRL</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M8.5 8 6 20M15.5 8 18 20M7 20h10"/></svg>59/59</span></div></article>
@@ -668,7 +676,7 @@ html[data-theme=dark] .lmh{border-bottom-color:var(--ls-line)}
       <dl class="feat">
         <div><dt>字段</dt><dd>主控、来台呼号、时间、RST 发 / 收、QTH、设备、功率、天线、高度、备注。</dd></div>
         <div><dt>补全</dt><dd>呼号、设备、天线、QTH 四类词典即时补全，输入新内容自动沉淀进词库。</dd></div>
-        <div><dt>操作</dt><dd>呼号自动大写、主控呼号保留上一台；Ctrl＋Enter 提交，可撤销上一条。</dd></div>
+        <div><dt>操作</dt><dd>呼号自动大写、主控呼号保留上一台；Ctrl＋Enter 提交，可用撤销和重做回退最近操作。</dd></div>
         <div><dt>导出</dt><dd>JSON 与带样式的 Excel：标题居中加粗、表头配色、列宽行高自动适配。</dd></div>
         <div><dt>可选 AI</dt><dd>语音识别与文字助手相互独立、默认关闭；密钥写入系统安全存储。</dd></div>
       </dl>
